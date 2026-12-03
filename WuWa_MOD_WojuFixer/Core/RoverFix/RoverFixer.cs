@@ -60,7 +60,9 @@ public static class RoverFixer
         var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,batches.Count,request.Profile.OffsetStride);
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
         if(partition is not null){var map=ShapeKeyTransplant.TransferLegacySurface(asset,positions,partition,request.Profile.FaceComponent,request.Profile.EyeComponent);if(map is not null){var mouth=ShapeKeySurfaceRepair.RepairMouthRest(asset,map,partition,request.IndexBuffer,positions,request.Profile.FaceComponent);if(mouth.Lips+mouth.RigidTeeth>0)log.Add($"Surface repair: {mouth.Lips} lip, {mouth.RigidTeeth} rigid tooth vertices.");if(colors.Length>0){int changed=ShapeKeySurfaceRepair.RepairFaceColorAligned(asset,positions,partition.Texcoords,partition.FaceCandidates.Concat(partition.TeethCandidates),request.Profile.FaceComponent,map.HeadShift,colors);if(changed>0)log.Add($"Restored face color on {changed} vertices.");}if(vectors.Length>0&&partition.HairCandidates.Count>0){int changed=ShapeKeySurfaceRepair.RepairHairFrame(asset,positions,partition.Texcoords,partition.HairCandidates,vectors);if(changed>0)log.Add($"Restored tangent frame on {changed} vertices.");}}}
-        var ini=RoverIniIntegration.Apply(request.IniText,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
+        var hashUpdate=RoverHashIntegration.Apply(request.IniText,request.Profile);
+        if(hashUpdate.Changed)log.AddRange(hashUpdate.Changes.Select(x=>$"Mesh hash: {x}."));
+        var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
         string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
         var hairOptions=request.HairSplitOptions??RoverHairFixer.GetDefaultOptions(request.Profile);
