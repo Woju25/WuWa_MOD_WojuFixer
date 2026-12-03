@@ -125,7 +125,7 @@ public static class ShapeKeyTransplant
     {
         if(modPositions.Length%12!=0) throw new InvalidDataException("Position buffer must use a 12-byte stride.");
         var output=new List<TransplantedShapeKeyChannel>(); int count=modPositions.Length/12;
-        var candidateIds=candidates.Where(x=>x<count).Distinct().ToArray(); var positions=candidateIds.Select(x=>ReadPosition(modPositions,(int)x)).ToArray();
+        var candidateIds=candidates.Where(x=>x<count).Distinct().ToArray(); var positions=new float[candidateIds.Length][]; for(int i=0;i<candidateIds.Length;i++) positions[i]=ReadPosition(modPositions,(int)candidateIds[i]);
         var grid=positions.Length==0?null:new Grid(positions,Math.Max(tolerance,0.5f));
         foreach(int channelId in channels)
         {
