@@ -78,48 +78,198 @@ public static class ShapeKeyTransplant
 
     public static SurfaceTransfer? TransferLegacySurface(ShapeKeyReferenceAsset asset, ReadOnlySpan<byte> modPositions, ComponentPartition partition, uint faceComponent, uint eyeComponent)
     {
-        if (asset.Surface.Length != asset.Positions.Length || partition.Texcoords.Length == 0 || modPositions.Length % 12 != 0) return null;
-        int modCount=modPositions.Length/12;
-        var faceRefs=Enumerable.Range(0,asset.Surface.Length).Where(i=>asset.Surface[i].Component==faceComponent).ToArray();
-        var eyeRefs=Enumerable.Range(0,asset.Surface.Length).Where(i=>asset.Surface[i].Component==eyeComponent).ToArray();
-        var teethRefs=faceRefs.Where(i=>IsTooth(asset.Surface[i].U,asset.Surface[i].V)).ToArray();
-        var skinRefs=faceRefs.Except(teethRefs).ToArray();
-        var mapping=new List<(uint ModVertex,int ReferenceVertex)>(); var uvMatched=new HashSet<uint>();
-        var shifts=new List<float[]>(); int uvHits=0, faceCount=0;
-        foreach(var (candidates,refs,isFace) in new[]{(partition.FaceCandidates,skinRefs.Length>0?skinRefs:faceRefs,true),(partition.TeethCandidates,teethRefs.Length>0?teethRefs:faceRefs,false),(partition.EyesCandidates,eyeRefs,false)})
+        if (asset.Surface.Length != asset.Positions.Length || partition.Texcoords.Length == 0 || modPositions.Length % 12 != 0)
+            return null;
+
+        // Port of Moonholder v3.8.0 transfer_legacy_surface:
+        // determine a robust head translation independently for each partition,
+        // then match by aligned position and UV with dedicated seam/lip rules.
+        var faceAll = Enumerable.Range(0, asset.Surface.Length).Where(i => asset.Surface[i].Component == faceComponent).ToArray();
+        bool Tooth(float u, float v) => u >= 0.35f && u <= 0.65f && v >= 0.93f && v <= 1.05f;
+        var faceSkin = faceAll.Where(i => !Tooth(asset.Surface[i].U, asset.Surface[i].V)).ToArray();
+        var teeth = faceAll.Where(i => Tooth(asset.Surface[i].U, asset.Surface[i].V)).ToArray();
+        var eyes = Enumerable.Range(0, asset.Surface.Length).Where(i => asset.Surface[i].Component == eyeComponent).ToArray();
+        var mapping = new List<(uint ModVertex, int ReferenceVertex)>();
+        var uvMatched = new HashSet<uint>();
+        var mouth = new Dictionary<uint, float[]>();
+        foreach (var item in partition.MouthMotion) mouth[item.Key] = item.Value;
+        if (asset.FindChannel(44) is { } mouthChannel)
+            for (int i = 0; i < mouthChannel.VertexIds.Length; i++)
+                mouth[mouthChannel.VertexIds[i]] = Enumerable.Range(0, 3)
+                    .Select(a => (float)BitConverter.UInt16BitsToHalf(mouthChannel.Values[i * 6 + a])).ToArray();
+
+        float[] faceShift = [0, 0, 0];
+        float faceCoverage = 1f;
+        bool faceUntrusted = false;
+        var parts = new[]
         {
-            if(candidates.Count==0||refs.Length==0) continue;
-            foreach(uint id in candidates)
+            (IsFace: true, Candidates: partition.FaceCandidates, Refs: faceSkin.Length == 0 ? faceAll : faceSkin),
+            (IsFace: false, Candidates: partition.TeethCandidates, Refs: teeth.Length == 0 ? faceAll : teeth),
+            (IsFace: false, Candidates: partition.EyesCandidates, Refs: eyes)
+        };
+
+        foreach (var part in parts)
+        {
+            if (part.Candidates.Count == 0 || part.Refs.Length == 0) continue;
+            var refs = part.Refs;
+            var spatialCells = new Dictionary<(int X, int Y, int Z), List<int>>();
+            var uvCells = new Dictionary<(int X, int Y), List<int>>();
+            static int Cell(float x, float size) => (int)MathF.Floor(x / size);
+            for (int i = 0; i < refs.Length; i++)
             {
-                if(id>=modCount) continue;
-                float[] p=ReadPosition(modPositions,(int)id); int uvOff=checked((int)id*16); if(uvOff+4>partition.Texcoords.Length) continue;
-                float u=Half(partition.Texcoords.AsSpan(uvOff,2)),v=Half(partition.Texcoords.AsSpan(uvOff+2,2)); if(!float.IsFinite(u)||!float.IsFinite(v)||p.Any(x=>!float.IsFinite(x))) continue;
-                if(isFace) faceCount++;
-                int best=-1; float bestScore=float.MaxValue; bool exactUv=false;
-                foreach(int ri in refs)
+                var p = asset.Positions[refs[i]];
+                var uv = asset.Surface[refs[i]];
+                var sk = (Cell(p[0], .35f), Cell(p[1], .35f), Cell(p[2], .35f));
+                if (!spatialCells.TryGetValue(sk, out var sl)) spatialCells[sk] = sl = [];
+                sl.Add(i);
+                var uk = (Cell(uv.U, .001f), Cell(uv.V, .001f));
+                if (!uvCells.TryGetValue(uk, out var ul)) uvCells[uk] = ul = [];
+                ul.Add(i);
+            }
+            IEnumerable<int> Nearby(Dictionary<(int X, int Y, int Z), List<int>> cells, float[] p, float radius)
+            {
+                int d = (int)MathF.Ceiling(radius / .35f);
+                int x = Cell(p[0], .35f), y = Cell(p[1], .35f), z = Cell(p[2], .35f);
+                for (int dx = -d; dx <= d; dx++)
+                    for (int dy = -d; dy <= d; dy++)
+                        for (int dz = -d; dz <= d; dz++)
+                            if (cells.TryGetValue((x + dx, y + dy, z + dz), out var found))
+                                foreach (int i in found)
+                                    if (Dist2(asset.Positions[refs[i]], p) <= radius * radius) yield return i;
+            }
+            IEnumerable<int> NearbyUv(float u, float v)
+            {
+                int x = Cell(u, .001f), y = Cell(v, .001f);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        if (uvCells.TryGetValue((x + dx, y + dy), out var found))
+                            foreach (int i in found)
+                            {
+                                var ruv = asset.Surface[refs[i]];
+                                if ((ruv.U-u)*(ruv.U-u)+(ruv.V-v)*(ruv.V-v) <= .001f*.001f) yield return i;
+                            }
+            }
+
+            var parsed = new List<(uint Id, float[] P, float U, float V)>();
+            var spatialDeltas = new[] { new List<float>(), new List<float>(), new List<float>() };
+            var uvDeltas = new[] { new List<float>(), new List<float>(), new List<float>() };
+            int uvHits = 0;
+            foreach (uint id in part.Candidates)
+            {
+                if (id >= modPositions.Length / 12 || (long)id * 16 + 4 > partition.Texcoords.Length) continue;
+                float[] p = ReadPosition(modPositions, (int)id);
+                int uo = checked((int)id * 16);
+                float u = Half(partition.Texcoords.AsSpan(uo, 2)), v = Half(partition.Texcoords.AsSpan(uo + 2, 2));
+                if (!p.All(float.IsFinite) || !float.IsFinite(u) || !float.IsFinite(v)) continue;
+                parsed.Add((id, p, u, v));
+
+                int? spatialBest = null; float spatialBestD = float.MaxValue;
+                foreach (int j in Nearby(spatialCells, p, .35f))
                 {
-                    var rp=asset.Positions[ri]; float d=Dist2(p,rp); var ruv=asset.Surface[ri]; float ud=(ruv.U-u)*(ruv.U-u)+(ruv.V-v)*(ruv.V-v);
-                    if(ud<1e-6f && d<4f && d<bestScore){best=ri;bestScore=d;exactUv=true;}
+                    float d = Dist2(asset.Positions[refs[j]], p);
+                    if (d < spatialBestD) { spatialBest = refs[j]; spatialBestD = d; }
                 }
-                if(best<0) foreach(int ri in refs) { float d=Dist2(p,asset.Positions[ri]); if(d<0.35f*0.35f && d<bestScore){best=ri;bestScore=d;} }
-                if(best>=0){mapping.Add((id,best));if(exactUv){uvHits++;uvMatched.Add(id);} if(isFace) shifts.Add(Enumerable.Range(0,3).Select(a=>asset.Positions[best][a]-p[a]).ToArray());}
+                if (spatialBest.HasValue)
+                    for (int a = 0; a < 3; a++) spatialDeltas[a].Add(asset.Positions[spatialBest.Value][a] - p[a]);
+
+                int? uvBest = null; float uvBestD = float.MaxValue;
+                foreach (int j in NearbyUv(u, v))
+                {
+                    int ri = refs[j]; var ruv = asset.Surface[ri];
+                    float ud = (ruv.U-u)*(ruv.U-u)+(ruv.V-v)*(ruv.V-v);
+                    float d = Dist2(asset.Positions[ri], p);
+                    if (ud < 1e-8f && d < 4f && d < uvBestD) { uvBest = ri; uvBestD = d; }
+                }
+                if (uvBest.HasValue)
+                {
+                    uvHits++;
+                    for (int a = 0; a < 3; a++) uvDeltas[a].Add(asset.Positions[uvBest.Value][a] - p[a]);
+                }
+            }
+
+            int minSamples = Math.Max(parsed.Count / 4, 1);
+            var deltaSource = spatialDeltas[0].Count >= minSamples ? spatialDeltas :
+                uvDeltas[0].Count >= minSamples ? uvDeltas : null;
+            float[] shift = [0, 0, 0];
+            if (deltaSource is not null)
+                for (int a = 0; a < 3; a++)
+                {
+                    var sorted = deltaSource[a].Order().ToArray();
+                    shift[a] = sorted.Length % 2 == 1 ? sorted[sorted.Length / 2] :
+                        (sorted[sorted.Length / 2 - 1] + sorted[sorted.Length / 2]) * .5f;
+                }
+            if (shift.Sum(x => x*x) <= .0001f) Array.Clear(shift);
+            float coverage = (float)uvHits / Math.Max(parsed.Count, 1);
+            bool uvUntrusted = coverage < .90f;
+            if (part.IsFace) { faceShift = shift; faceCoverage = coverage; faceUntrusted = uvUntrusted; }
+
+            foreach (var item in parsed)
+            {
+                float[] aligned = [item.P[0]+shift[0], item.P[1]+shift[1], item.P[2]+shift[2]];
+                var nearby = Nearby(spatialCells, aligned, .35f).Concat(NearbyUv(item.U, item.V)).Distinct().Order().ToArray();
+                (int Ref, float Motion, float Distance)? anatomical = null;
+                (int Ref, float Uv, float Distance)? exact = null;
+                (int Ref, float Distance)? tightUv = null, tightNearest = null, uvMatch = null, nearest = null;
+                foreach (int j in nearby)
+                {
+                    int ri = refs[j]; float d = Dist2(asset.Positions[ri], aligned);
+                    var ruv = asset.Surface[ri]; float u = (ruv.U-item.U)*(ruv.U-item.U)+(ruv.V-item.V)*(ruv.V-item.V);
+                    if (d < .35f*.35f && u < 1e-6f && mouth.TryGetValue(item.Id, out var hint))
+                    {
+                        var refMotion = new float[3];
+                        // Channel 44 is sparse; absent reference vertices are neutral.
+                        var source44 = asset.FindChannel(44);
+                        if (source44 is not null)
+                        {
+                            int ix = Array.IndexOf(source44.VertexIds, (uint)ri);
+                            if (ix >= 0) for (int a=0;a<3;a++) refMotion[a]=(float)BitConverter.UInt16BitsToHalf(source44.Values[ix*6+a]);
+                        }
+                        float me = Enumerable.Range(0,3).Sum(a => (hint[a]-refMotion[a])*(hint[a]-refMotion[a]));
+                        if (!anatomical.HasValue || (me,d) < (anatomical.Value.Motion, anatomical.Value.Distance))
+                            anatomical = (ri,me,d);
+                    }
+                    if (d < 1e-6f && (!exact.HasValue || (u,d) < (exact.Value.Uv, exact.Value.Distance))) exact=(ri,u,d);
+                    if (u < 1e-8f && d < .06f*.06f && (!tightUv.HasValue || d < tightUv.Value.Distance)) tightUv=(ri,d);
+                    if (d < .05f*.05f && (!tightNearest.HasValue || d < tightNearest.Value.Distance)) tightNearest=(ri,d);
+                    if (u < 1e-8f && d < 4f && (!uvMatch.HasValue || d < uvMatch.Value.Distance)) uvMatch=(ri,d);
+                    if (d < .35f*.35f && (!nearest.HasValue || d < nearest.Value.Distance)) nearest=(ri,d);
+                }
+                if (anatomical.HasValue || (exact.HasValue && exact.Value.Uv < 1e-6f) || tightUv.HasValue || (!part.IsFace && uvMatch.HasValue))
+                    uvMatched.Add(item.Id);
+                var picked = !uvUntrusted
+                    ? anatomical?.Ref ?? exact?.Ref ?? uvMatch?.Ref ?? nearest?.Ref
+                    : anatomical?.Ref ?? exact?.Ref ?? tightUv?.Ref ?? tightNearest?.Ref ?? uvMatch?.Ref ?? nearest?.Ref;
+                if (picked.HasValue) mapping.Add((item.Id,picked.Value));
             }
         }
-        mapping=mapping.OrderBy(x=>x.ModVertex).GroupBy(x=>x.ModVertex).Select(g=>g.First()).ToList();
-        if(mapping.Count==0) return null;
-        float[] shift=new float[3]; if(shifts.Count>0) for(int a=0;a<3;a++){var vals=shifts.Select(x=>x[a]).Order().ToArray();shift[a]=vals[vals.Length/2];}
-        if(shift.Sum(x=>x*x)<=0.0001f) Array.Clear(shift);
-        float coverage=faceCount==0?1f:(float)uvHits/faceCount;
-        var channels=new List<TransplantedShapeKeyChannel>();
-        foreach(var ch in asset.Channels)
+
+        mapping = mapping.OrderBy(x => x.ModVertex).GroupBy(x => x.ModVertex).Select(g => g.First()).ToList();
+        if (mapping.Count == 0) return null;
+        var channels = new List<TransplantedShapeKeyChannel>();
+        int maxChannel = asset.Channels.Count == 0 ? 146 : asset.Channels.Max(x => x.Channel);
+        var channelLookups = asset.Channels.ToDictionary(ch => ch.Channel, ch =>
         {
-            var lookup=new Dictionary<uint,int>(); for(int i=0;i<ch.VertexIds.Length;i++) lookup[ch.VertexIds[i]]=i;
-            var ids=new List<uint>(); var values=new List<ushort>();
-            foreach(var (modId,refId) in mapping) if(lookup.TryGetValue((uint)refId,out int vi)) { ids.Add(modId); values.AddRange(ch.Values.AsSpan(vi*6,6).ToArray()); }
-            // Moonholder's shared-surface transfer reports the mapped reference subset as its denominator.
-            channels.Add(new(ch.Channel,ids.ToArray(),values.ToArray(),ids.Count,ids.Count));
+            var d = new Dictionary<uint, int>();
+            for (int i=0;i<ch.VertexIds.Length;i++) d[ch.VertexIds[i]]=i;
+            return (Channel:ch, Lookup:d);
+        });
+        for (int channel=0; channel<=maxChannel; channel++)
+        {
+            channelLookups.TryGetValue(channel, out var entry);
+            var ids = new List<uint>(); var values = new List<ushort>();
+            foreach (var (modId, refId) in mapping)
+            {
+                if (entry.Channel is null || !entry.Lookup.TryGetValue((uint)refId, out int vi)) continue;
+                var chunk = entry.Channel.Values.AsSpan(vi*6,6);
+                if (chunk.ToArray().Any(v => (v & 0x7fff) != 0)) { ids.Add(modId); values.AddRange(chunk.ToArray()); }
+            }
+            channels.Add(new(channel,ids.ToArray(),values.ToArray(),ids.Count,ids.Count));
         }
-        return new SurfaceTransfer{Correspondence=mapping,Vertices=mapping.Select(x=>x.ModVertex).ToList(),Channels=channels,HeadShift=shift,UvCoverage=coverage,UvUntrusted=coverage<0.90f,UvMatched=uvMatched};
+        return new SurfaceTransfer
+        {
+            Correspondence=mapping, Vertices=mapping.Select(x=>x.ModVertex).ToList(), Channels=channels,
+            HeadShift=faceShift, UvCoverage=faceCoverage, UvUntrusted=faceUntrusted, UvMatched=uvMatched
+        };
     }
 
     public static IReadOnlyList<TransplantedShapeKeyChannel> Transplant(ShapeKeyReferenceAsset asset, ReadOnlySpan<byte> modPositions, IReadOnlyList<uint> candidates, IReadOnlyList<int> channels, float tolerance, ComponentPartition? partition=null)
