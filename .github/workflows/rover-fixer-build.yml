@@ -1,0 +1,25 @@
+name: Rover Fixer Build Validation
+
+on:
+  push:
+    branches:
+      - feature/rover-fixer-port
+    paths:
+      - "WuWa_MOD_WojuFixer/**"
+      - ".github/workflows/rover-fixer-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj
+      - name: Build
+        run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore
