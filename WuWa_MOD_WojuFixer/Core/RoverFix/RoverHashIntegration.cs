@@ -16,6 +16,7 @@ namespace WuWa_MOD_WojuFixer.Core.RoverFix;
 /// </summary>
 public static class RoverHashIntegration
 {
+    private static readonly Regex SectionHeader = new(@"(?m)^\\s*\\[(?<name>[^\\]]+)\\]\\s*$", RegexOptions.Compiled);
     private static readonly Regex HashAssignment = new(
         @"(?im)^(?<prefix>\s*hash\s*=\s*)(?<hash>[0-9a-f]{8})(?<suffix>\s*(?:;.*)?)$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
