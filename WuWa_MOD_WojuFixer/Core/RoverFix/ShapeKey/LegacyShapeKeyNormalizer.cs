@@ -34,21 +34,21 @@ public static class LegacyShapeKeyNormalizer
         }
         else if (positionBuffer.Length > 0 && positionStride >= 12)
         {
-            double zSum = 0;
+            // Match Moonholder's f32 accumulation exactly. Non-finite values
+            // are not filtered: they propagate through the average as in Rust.
+            float zSum = 0;
             int zCount = 0;
             foreach (var vertex in channel72.Vertices)
             {
-                long offset = (long)vertex.VertexId * positionStride + 8;
+                long offset = (long)vertex.VertexId * 12 + 8;
                 if (offset < 0 || offset + 4 > positionBuffer.Length)
                     continue;
                 float z = BitConverter.Int32BitsToSingle(
                     BinaryPrimitives.ReadInt32LittleEndian(positionBuffer.Slice((int)offset, 4)));
-                if (!float.IsFinite(z))
-                    continue;
                 zSum += z;
                 zCount++;
             }
-            isChestLayout = zCount > 0 && zSum / zCount < 125.0;
+            isChestLayout = zCount > 0 && zSum / zCount < 125.0f;
         }
         else
         {
@@ -97,16 +97,17 @@ public static class LegacyShapeKeyNormalizer
 
     private static double MeanX(ShapeKeyChannelData channel, int stride)
     {
-        double sum = 0;
+        // Match Moonholder calculate_mean_x: f32 sum, count every readable
+        // half-float (including NaN/Infinity), and let IEEE arithmetic decide
+        // whether the orientation threshold is met.
+        float sum = 0;
         int count = 0;
         foreach (var vertex in channel.Vertices)
         {
-            if (vertex.Displacement.Length < 4)
+            if (vertex.Displacement.Length < 2)
                 continue;
             ushort half = BinaryPrimitives.ReadUInt16LittleEndian(vertex.Displacement);
             float x = (float)BitConverter.UInt16BitsToHalf(half);
-            if (!float.IsFinite(x))
-                continue;
             sum += x;
             count++;
         }
