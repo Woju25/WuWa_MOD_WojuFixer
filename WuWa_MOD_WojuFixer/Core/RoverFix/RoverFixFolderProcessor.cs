@@ -108,9 +108,18 @@ public static class RoverFixFolderProcessor
                 log?.Invoke($"Rover resources resolved: Offset={Path.GetFileName(offsetPath)}, VertexId={Path.GetFileName(idPath)}, VertexOffset={Path.GetFileName(valuePath)}, Position={Path.GetFileName(positionPath)}, Index={Path.GetFileName(indexPath)}, TexCoord={Path.GetFileName(texcoordPath)}.");
                 log?.Invoke($"Rover reference asset: {profile.ReferenceAssetFile}.");
 
-                // Mirror Moonholder's pipeline order: mesh hash/index/VG metadata
-                // rules run before component ranges are collected for ShapeKey and VG work.
-                var meshPrepared = RoverHashIntegration.Apply(ini, profile);
+                // Mirror Moonholder's v3.5 order: restore required Rover textures,
+                // then migrate mesh hash/index/VG metadata before collecting ShapeKey ranges.
+                var texturePrepared = RoverTextureRestorer.Apply(ini, baseDir, profile, log);
+                string textureIni = texturePrepared.Text;
+                if (texturePrepared.Changed)
+                {
+                    log?.Invoke($"Rover texture restoration: {texturePrepared.Changes.Count} change(s).");
+                    foreach (var change in texturePrepared.Changes)
+                        log?.Invoke($"  {change}");
+                }
+
+                var meshPrepared = RoverHashIntegration.Apply(textureIni, profile);
                 string processingIni = meshPrepared.Text;
                 if (meshPrepared.Changed)
                 {
