@@ -225,10 +225,10 @@ public static class ShapeKeyTransplant
                             if (ix >= 0) for (int a=0;a<3;a++) refMotion[a]=(float)BitConverter.UInt16BitsToHalf(source44.Values[ix*6+a]);
                         }
                         float me = Enumerable.Range(0,3).Sum(a => (hint[a]-refMotion[a])*(hint[a]-refMotion[a]));
-                        if (!anatomical.HasValue || (me,d) < (anatomical.Value.Motion, anatomical.Value.Distance))
+                        if (!anatomical.HasValue || (me,d).CompareTo((anatomical.Value.Motion, anatomical.Value.Distance)) < 0)
                             anatomical = (ri,me,d);
                     }
-                    if (d < 1e-6f && (!exact.HasValue || (u,d) < (exact.Value.Uv, exact.Value.Distance))) exact=(ri,u,d);
+                    if (d < 1e-6f && (!exact.HasValue || (u,d).CompareTo((exact.Value.Uv, exact.Value.Distance)) < 0)) exact=(ri,u,d);
                     if (u < 1e-8f && d < .06f*.06f && (!tightUv.HasValue || d < tightUv.Value.Distance)) tightUv=(ri,d);
                     if (d < .05f*.05f && (!tightNearest.HasValue || d < tightNearest.Value.Distance)) tightNearest=(ri,d);
                     if (u < 1e-8f && d < 4f && (!uvMatch.HasValue || d < uvMatch.Value.Distance)) uvMatch=(ri,d);
@@ -246,7 +246,7 @@ public static class ShapeKeyTransplant
         mapping = mapping.OrderBy(x => x.ModVertex).GroupBy(x => x.ModVertex).Select(g => g.First()).ToList();
         if (mapping.Count == 0) return null;
         var channels = new List<TransplantedShapeKeyChannel>();
-        int maxChannel = asset.Channels.Count == 0 ? 146 : asset.Channels.Max(x => x.Channel);
+        int maxChannel = asset.Channels.Length == 0 ? 146 : asset.Channels.Max(x => x.Channel);
         var channelLookups = asset.Channels.ToDictionary(ch => ch.Channel, ch =>
         {
             var d = new Dictionary<uint, int>();
