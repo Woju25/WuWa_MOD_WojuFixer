@@ -65,7 +65,15 @@ public static class RoverFixFolderProcessor
                 }
 
                 var profile = matches[0];
-                log?.Invoke($"Rover detected: {profile.CharacterName} profile in {Path.GetFileName(iniPath)} (matched component hash: {string.Join(", ", profile.TriggerHashes.Intersect(componentHashes, StringComparer.OrdinalIgnoreCase))}).");
+                var directTriggers = profile.TriggerHashes.Intersect(componentHashes, StringComparer.OrdinalIgnoreCase).ToArray();
+                var legacyMeshTriggers = profile.MainHashReplacements
+                    .SelectMany(rule => rule.OldHashes.Concat([rule.NewHash]))
+                    .Intersect(componentHashes, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                var triggerDescription = directTriggers.Length > 0
+                    ? string.Join(", ", directTriggers)
+                    : "legacy mesh hash " + string.Join(", ", legacyMeshTriggers);
+                log?.Invoke($"Rover detected: {profile.CharacterName} profile in {Path.GetFileName(iniPath)} (matched {triggerDescription}).");
                 var baseDir = Path.GetDirectoryName(iniPath)!;
                 var offsetPath = FindBuffer(ini, "ShapeKeyOffset", baseDir);
                 var idPath = FindBuffer(ini, "ShapeKeyVertexId", baseDir);
