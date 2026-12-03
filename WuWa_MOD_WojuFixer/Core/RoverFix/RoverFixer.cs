@@ -58,6 +58,14 @@ public static class RoverFixer
             log.Add($"Applied legacy expression remapping; highest channel: {channelMap.Keys.DefaultIfEmpty(0).Max()}.");
         }
         var partition=ShapeKeyPartition.Extract(request.IndexBuffer,request.TexcoordBuffer,request.DrawRanges,request.Profile);
+        // Moonholder's legacy reference path uses channel 44 as authored mouth-motion
+        // evidence to disambiguate coincident upper/lower inner-lip vertices.
+        if(partition is not null && channelMap.TryGetValue(44, out var mouthChannel) && request.Profile.OffsetStride == 12)
+        {
+            var mouthIds = mouthChannel.Vertices.SelectMany(v => BitConverter.GetBytes(v.VertexId)).ToArray();
+            var mouthValues = mouthChannel.Vertices.SelectMany(v => v.Displacement).ToArray();
+            partition = partition.WithMouthMotion(mouthIds, mouthValues);
+        }
         var candidates=channelMap.Values.SelectMany(c=>c.Vertices).Select(v=>v.VertexId).Distinct().ToArray();
         var configuredChannels=request.TransplantChannels.Count>0?request.TransplantChannels:request.Profile.TransplantChannels;
         var forceChannels=request.ForceTransplantChannels.Count>0?request.ForceTransplantChannels:request.Profile.ForceTransplantChannels;
@@ -66,8 +74,37 @@ public static class RoverFixer
         var transplantChannels=configuredChannels.Concat(activeForce).Distinct().ToArray();
         if(transplantChannels.Length>0)
         {
-            var incoming=ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,transplantChannels,request.Profile.TransplantTolerance,partition);
-            foreach(var item in incoming){var force=forceChannels.Contains(item.Channel);if(!channelMap.TryGetValue(item.Channel,out var existing)||ShapeKeyTransplant.ShouldReplaceChannel(existing,item,force)){var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};for(int i=0;i<item.VertexIds.Length;i++){var payload=new byte[12];Buffer.BlockCopy(item.Values,i*6*2,payload,0,12);replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],payload));}channelMap[item.Channel]=replacement;log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}).");}}
+            // Match Moonholder reference_channels(): for UV-aware Rover assets,
+            // transfer the entire neutral face/eye surface once and sample every
+            // selected expression through that shared correspondence. Fall back
+            // to partitioned positional matching only for channels not present
+            // in the surface transfer or when no surface map can be built.
+            var surfaceTransfer = partition is null ? null :
+                ShapeKeyTransplant.TransferLegacySurface(asset, request.PositionBuffer, partition,
+                    request.Profile.FaceComponent, request.Profile.EyeComponent);
+            var surfaceChannels = surfaceTransfer?.Channels
+                .Where(x => transplantChannels.Contains(x.Channel))
+                .ToDictionary(x => x.Channel) ?? new Dictionary<int, TransplantedShapeKeyChannel>();
+            var remainingChannels = transplantChannels.Where(x => !surfaceChannels.ContainsKey(x)).ToArray();
+            var incoming = new List<TransplantedShapeKeyChannel>(surfaceChannels.Values);
+            if(remainingChannels.Length>0)
+                incoming.AddRange(ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,remainingChannels,request.Profile.TransplantTolerance,partition));
+            foreach(var item in incoming)
+            {
+                if(request.CustomChannelIds.Contains(item.Channel)) continue;
+                // Moonholder accepts a reference channel only when at least half
+                // of its reference vertices were transferred.
+                if(item.ReferenceLength>0 && (float)item.Matched/item.ReferenceLength<0.50f) continue;
+                var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};
+                for(int i=0;i<item.VertexIds.Length;i++)
+                {
+                    var payload=new byte[12];
+                    Buffer.BlockCopy(item.Values,i*6*2,payload,0,12);
+                    replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],payload));
+                }
+                channelMap[item.Channel]=replacement;
+                log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}) via {(surfaceChannels.ContainsKey(item.Channel)?"shared surface correspondence":"partitioned position matching")}.");
+            }
         }
         // Legacy exports may map into channels above 126. Expand the output
         // batch count to hold the highest remapped/transplanted channel, matching
