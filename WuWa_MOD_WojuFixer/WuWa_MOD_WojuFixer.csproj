@@ -79,4 +79,13 @@
     <Resource Include="YangyangSP.png" />
   </ItemGroup>
 
+
+  <!-- Moonholder Rover ShapeKey reference assets (GPL-3.0; attribution retained). -->
+  <ItemGroup>
+    <Content Include="Assets\RoverFix\ShapeKey\*.skref">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>
