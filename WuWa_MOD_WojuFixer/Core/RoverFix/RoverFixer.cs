@@ -74,7 +74,7 @@ public static class RoverFixer
         var componentHashes=Regex.Matches(request.IniText,@"(?im)^\s*hash\s*=\s*([0-9a-f]{8})")
             .Select(m=>m.Groups[1].Value).ToArray();
         var hairOptions=request.HairSplitOptions;
-        if(hairOptions is null && RoverHairFixer.HasHairTextureTrigger(request.Profile,componentHashes))
+        if(hairOptions is null && RoverHairFixer.HasHairSplitTrigger(request.Profile,componentHashes))
             hairOptions=RoverHairFixer.GetDefaultOptions(request.Profile);
         if(hairOptions is not null){var hair=RoverHairFixer.SplitComponent0(iniText,hairOptions);iniText=hair.UpdatedIni;if(hair.Changed)log.Add("Split Rover hair into Component6.");else if(hair.Reason is not null)log.Add(hair.Reason);}
         bool changed=!rebuilt.OffsetBuffer.SequenceEqual(request.OffsetBuffer)||!rebuilt.VertexIdBuffer.SequenceEqual(request.VertexIdBuffer)||!rebuilt.VertexOffsetBuffer.SequenceEqual(request.VertexOffsetBuffer)||!positions.SequenceEqual(request.PositionBuffer)||!colors.SequenceEqual(request.ColorBuffer)||!vectors.SequenceEqual(request.VectorBuffer)||!string.Equals(iniText,request.IniText,StringComparison.Ordinal);
