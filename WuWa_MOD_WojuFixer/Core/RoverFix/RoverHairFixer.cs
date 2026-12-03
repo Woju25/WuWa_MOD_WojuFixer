@@ -82,13 +82,13 @@ public static class RoverHairFixer
         }
         // Moonholder v3.5 copies the Rover hair diffuse resource binding into
         // Component6 as ps-t1 when RabbitFX is not used.
-        bool hasRabbitFx = sections[source].Contains(@"Resource\\RabbitFX\\Diffuse", StringComparison.OrdinalIgnoreCase);
-        if (!hasRabbitFx && !output.Any(line => Regex.IsMatch(line, @"^\\s*ps-t1\\s*=", RegexOptions.IgnoreCase)))
+        bool hasRabbitFx = sections[source].Contains(@"Resource\RabbitFX\Diffuse", StringComparison.OrdinalIgnoreCase);
+        if (!hasRabbitFx && !output.Any(line => Regex.IsMatch(line, @"^\s*ps-t1\s*=", RegexOptions.IgnoreCase)))
         {
             var hairOverride = sections.FirstOrDefault(section =>
                 Header(section).StartsWith("TextureOverride", StringComparison.OrdinalIgnoreCase) &&
                 !Header(section).StartsWith("TextureOverrideComponent", StringComparison.OrdinalIgnoreCase) &&
-                Regex.IsMatch(section, @"(?im)^\\s*hash\\s*=\\s*(?:7de9f13a|e8349ade)\\s*(?:;.*)?$"));
+                Regex.IsMatch(section, @"(?im)^\s*hash\s*=\s*(?:7de9f13a|e8349ade)\s*(?:;.*)?$"));
             if (hairOverride is not null)
             {
                 var bindings = new List<string>();
@@ -99,13 +99,13 @@ public static class RoverHairFixer
                         trimmed.StartsWith("else", StringComparison.OrdinalIgnoreCase) ||
                         trimmed.Equals("endif", StringComparison.OrdinalIgnoreCase))
                         bindings.Add(raw.TrimEnd('\\r'));
-                    else if (Regex.IsMatch(raw, @"^\\s*this\\s*=", RegexOptions.IgnoreCase))
-                        bindings.Add(Regex.Replace(raw, @"(this\\s*=)", "ps-t1 =", RegexOptions.IgnoreCase));
+                    else if (Regex.IsMatch(raw, @"^\s*this\s*=", RegexOptions.IgnoreCase))
+                        bindings.Add(Regex.Replace(raw, @"(this\s*=)", "ps-t1 =", RegexOptions.IgnoreCase));
                 }
 
-                if (bindings.Any(line => Regex.IsMatch(line, @"^\\s*ps-t1\\s*=", RegexOptions.IgnoreCase)))
+                if (bindings.Any(line => Regex.IsMatch(line, @"^\s*ps-t1\s*=", RegexOptions.IgnoreCase)))
                 {
-                    int insertAt = output.FindIndex(line => Regex.IsMatch(line, @"^\\s*handling\\s*=\\s*skip", RegexOptions.IgnoreCase));
+                    int insertAt = output.FindIndex(line => Regex.IsMatch(line, @"^\s*handling\s*=\s*skip", RegexOptions.IgnoreCase));
                     if (insertAt >= 0) insertAt++;
                     else insertAt = output.Count;
                     output.InsertRange(insertAt, bindings);
