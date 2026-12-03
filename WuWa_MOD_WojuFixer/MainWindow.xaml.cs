@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using WuWa_MOD_WojuFixer.Core;
+using WuWa_MOD_WojuFixer.Core.RoverFix;
 using WinForms = System.Windows.Forms;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -1104,6 +1105,16 @@ namespace WuWa_MOD_WojuFixer
                     await RunHashReplacement(folder);
                 }
 
+                // Rover ShapeKey repair runs after hash migration so the profile
+                // can be identified from the updated component hashes.
+                await Task.Run(() =>
+                {
+                    var rover = RoverFixFolderProcessor.Apply(folder, Log);
+                    if (rover.RoverDetected > 0)
+                    {
+                        Log($"Rover Fix — detected: {rover.RoverDetected}, fixed: {rover.Fixed}, skipped: {rover.Skipped}, failed: {rover.Failed}.");
+                    }
+                });
 
                 // STEP 3: StableTextures Injection (if enabled)
                 if (runStableTextures)
