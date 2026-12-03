@@ -20,19 +20,19 @@ namespace WuWa_MOD_WojuFixer.Core.RoverFix;
 public static class RoverTextureRestorer
 {
     private static readonly Regex Section = new(
-        @"(?ims)^\\[(?<name>[^\\]\\r\\n]+)\\]\\s*\\r?\\n(?<body>.*?)(?=^\\s*\\[[^\\]\\r\\n]+\\]\\s*(?:\\r?$)|\\z)",
+        @"(?ims)^\[(?<name>[^\]\r\n]+)\]\s*\r?\n(?<body>.*?)(?=^\s*\[[^\]\r\n]+\]\s*(?:\r?$)|\z)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex Hash = new(
-        @"(?im)^\\s*hash\\s*=\\s*(?<hash>[0-9a-f]{8})\\s*(?:;.*)?$",
+        @"(?im)^\s*hash\s*=\s*(?<hash>[0-9a-f]{8})\s*(?:;.*)?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex This = new(
-        @"(?im)^\\s*this\\s*=\\s*(?:ref\\s+)?(?<resource>[^;\\r\\n]+)",
+        @"(?im)^\s*this\s*=\s*(?:ref\s+)?(?<resource>[^;\r\n]+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex Filename = new(
-        @"(?im)^\\s*filename\\s*=\\s*[""]?(?<file>[^"";\\r\\n]+?)[""]?\\s*(?:;.*)?$",
+        @"(?im)^\s*filename\s*=\s*[""]?(?<file>[^"";\r\n]+?)[""]?\s*(?:;.*)?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public sealed record Result(string Text, bool Changed, IReadOnlyList<string> Changes);
@@ -50,10 +50,10 @@ public static class RoverTextureRestorer
         var changes = new List<string>();
 
         // Moonholder v3.5 RoverMale: Component 2 lightmap -> generated R8 materialmap.
-        bool hasSourceLightmap = Regex.IsMatch(text, @"(?im)^\\s*hash\\s*=\\s*(?:21993deb|5422dac8)\\s*(?:;.*)?$");
+        bool hasSourceLightmap = Regex.IsMatch(text, @"(?im)^\s*hash\s*=\s*(?:21993deb|5422dac8)\s*(?:;.*)?$");
         const string materialHash = "faf5e483";
         if (hasSourceLightmap &&
-            !Regex.IsMatch(text, @"(?im)^\\[TextureOverride_Replace_faf5e483\\]\\s*$"))
+            !Regex.IsMatch(text, @"(?im)^\[TextureOverride_Replace_faf5e483\]\s*$"))
         {
             var sections = Section.Matches(text).Cast<Match>().ToArray();
             Match? sourceOverride = null;
@@ -100,7 +100,7 @@ public static class RoverTextureRestorer
                         string overrideName = "TextureOverride_Replace_" + materialHash;
                         string insertion = Environment.NewLine +
                             "[" + resourceName + "]" + Environment.NewLine +
-                            "filename = " + outputRelative.Replace('\\\\', '/') + Environment.NewLine +
+                            "filename = " + outputRelative.Replace('\\', '/') + Environment.NewLine +
                             Environment.NewLine +
                             "[" + overrideName + "]" + Environment.NewLine +
                             "hash = " + materialHash + Environment.NewLine +
