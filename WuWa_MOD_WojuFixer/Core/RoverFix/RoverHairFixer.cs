@@ -22,7 +22,7 @@ public static class RoverHairFixer
         var sections=SplitSections(ini);int source=sections.FindIndex(s=>Header(s).Equals("TextureOverrideComponent0",StringComparison.OrdinalIgnoreCase));
         if(source<0)return new(ini,false,"TextureOverrideComponent0 was not found.");
         if(sections.Any(s=>Header(s).Equals(options.TargetSection,StringComparison.OrdinalIgnoreCase)))return new(ini,false,"Target hair component already exists.");
-        string[] lines=sections[source].Replace("$merge_status_id_0","$merge_status_id_6",StringComparison.OrdinalIgnoreCase).Split('\n');
+        string[] lines=sections[source].Replace("$merge_status_id_0","$merge_status_id_6",StringComparison.OrdinalIgnoreCase).Split('\n').Skip(1).ToArray();
         bool merge=sections[source].Contains("$merge_status_id_0",StringComparison.OrdinalIgnoreCase);
         var output=new List<string>();bool inserted=false;
         foreach(string raw in lines)
