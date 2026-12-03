@@ -14,13 +14,13 @@ public sealed class ComponentPartition
 {
     public List<uint> FaceCandidates { get; init; } = [];
     public List<uint> EyesCandidates { get; init; } = [];
-    public List<uint> TeethCandidates { get; init; } = [];
+    public List<uint> TeethCandidates { get; init; } = [];\n    public List<uint> HairCandidates { get; init; } = [];
     public byte[] Texcoords { get; init; } = [];
     public Dictionary<uint, float[]> MouthMotion { get; } = [];
 
     public ComponentPartition WithMouthMotion(ReadOnlySpan<byte> ids, ReadOnlySpan<byte> values)
     {
-        var result = new ComponentPartition { FaceCandidates = [.. FaceCandidates], EyesCandidates = [.. EyesCandidates], TeethCandidates = [.. TeethCandidates], Texcoords = Texcoords };
+        var result = new ComponentPartition { FaceCandidates = [.. FaceCandidates], EyesCandidates = [.. EyesCandidates], TeethCandidates = [.. TeethCandidates], HairCandidates = [.. HairCandidates], Texcoords = Texcoords };
         foreach (var item in MouthMotion) result.MouthMotion[item.Key] = item.Value;
         int count = Math.Min(ids.Length / 4, values.Length / 12);
         for (int i = 0; i < count; i++)
