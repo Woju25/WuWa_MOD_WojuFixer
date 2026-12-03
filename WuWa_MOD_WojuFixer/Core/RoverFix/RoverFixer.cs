@@ -63,7 +63,7 @@ public static class RoverFixer
         var ini=RoverIniIntegration.Apply(request.IniText,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
         string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
-        var hairOptions=request.HairSplitOptions??RoverHairFixer.GetDefaultOptions(request.Profile.CharacterName);
+        var hairOptions=request.HairSplitOptions??RoverHairFixer.GetDefaultOptions(request.Profile);
         if(hairOptions is not null){var hair=RoverHairFixer.SplitComponent0(iniText,hairOptions);iniText=hair.UpdatedIni;if(hair.Changed)log.Add("Split Rover hair into Component6.");else if(hair.Reason is not null)log.Add(hair.Reason);}
         bool changed=!rebuilt.OffsetBuffer.SequenceEqual(request.OffsetBuffer)||!rebuilt.VertexIdBuffer.SequenceEqual(request.VertexIdBuffer)||!rebuilt.VertexOffsetBuffer.SequenceEqual(request.VertexOffsetBuffer)||!positions.SequenceEqual(request.PositionBuffer)||!colors.SequenceEqual(request.ColorBuffer)||!vectors.SequenceEqual(request.VectorBuffer)||!string.Equals(iniText,request.IniText,StringComparison.Ordinal);
         return new(rebuilt.OffsetBuffer,rebuilt.VertexIdBuffer,rebuilt.VertexOffsetBuffer,positions,colors,vectors,iniText,changed,log);
