@@ -76,27 +76,27 @@ public static class RoverIniIntegration
 
     private static string BuildSetupSection(RoverBatchMetadata metadata) =>
         $@"[CommandListSetupShapeKeysBatch]
-$\\WWMIv1\\shapekey_checksum_batch0 = {metadata.Checksum0}
-$\\WWMIv1\\shapekey_vertex_offset_original_batch0 = 0
-$\\WWMIv1\\shapekey_vertex_offset_custom_batch0 = $shapekey_vertex_offset_batch0
-$\\WWMIv1\\shapekey_checksum_batch1 = {metadata.Checksum1}
-$\\WWMIv1\\shapekey_vertex_offset_original_batch1 = {metadata.VertexOffset1}
-$\\WWMIv1\\shapekey_vertex_offset_custom_batch1 = $shapekey_vertex_offset_batch1
+$\WWMIv1\shapekey_checksum_batch0 = {metadata.Checksum0}
+$\WWMIv1\shapekey_vertex_offset_original_batch0 = 0
+$\WWMIv1\shapekey_vertex_offset_custom_batch0 = $shapekey_vertex_offset_batch0
+$\WWMIv1\shapekey_checksum_batch1 = {metadata.Checksum1}
+$\WWMIv1\shapekey_vertex_offset_original_batch1 = {metadata.VertexOffset1}
+$\WWMIv1\shapekey_vertex_offset_custom_batch1 = $shapekey_vertex_offset_batch1
 cs-t33 = ResourceShapeKeyOffsetBuffer
 cs-u5 = ResourceCustomShapeKeyValuesRW
 cs-u6 = ResourceShapeKeyCBRW
-run = CustomShader\\WWMIv1\\ShapeKeyBatchOverrider";
+run = CustomShader\WWMIv1\ShapeKeyBatchOverrider";
 
     private static string BuildLoadSection(RoverBatchMetadata metadata) =>
         $@"[CommandListLoadShapeKeysBatch]
-$\\WWMIv1\\shapekey_dispatch_size_y_original_batch0 = {metadata.DispatchY0}
-$\\WWMIv1\\shapekey_vertex_count_batch0 = $shapekey_vertex_count_batch0
-$\\WWMIv1\\shapekey_dispatch_size_y_original_batch1 = {metadata.DispatchY1}
-$\\WWMIv1\\shapekey_vertex_count_batch1 = $shapekey_vertex_count_batch1
+$\WWMIv1\shapekey_dispatch_size_y_original_batch0 = {metadata.DispatchY0}
+$\WWMIv1\shapekey_vertex_count_batch0 = $shapekey_vertex_count_batch0
+$\WWMIv1\shapekey_dispatch_size_y_original_batch1 = {metadata.DispatchY1}
+$\WWMIv1\shapekey_vertex_count_batch1 = $shapekey_vertex_count_batch1
 cs-t0 = ResourceShapeKeyVertexIdBuffer
 cs-t1 = ResourceShapeKeyVertexOffsetBuffer
 cs-u6 = ResourceShapeKeyCBRW
-run = CommandList\\WWMIv1\\LoadShapeKeysBatch";
+run = CommandList\WWMIv1\LoadShapeKeysBatch";
 
     private static string RewriteSection(string text, string oldName, string replacement, List<string> changes)
     {
