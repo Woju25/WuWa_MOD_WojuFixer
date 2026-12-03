@@ -50,7 +50,9 @@ public static class RoverFixFolderProcessor
                 var ini = File.ReadAllText(iniPath, Encoding.UTF8);
                 var componentHashes = GetComponentHashes(ini);
                 var matches = RoverProfiles.All.Values
-                    .Where(p => p.TriggerHashes.Overlaps(componentHashes))
+                    .Where(p => p.TriggerHashes.Overlaps(componentHashes) ||
+                        p.MainHashReplacements.Any(rule =>
+                            rule.OldHashes.Concat([rule.NewHash]).Any(componentHashes.Contains)))
                     .ToArray();
                 if (matches.Length == 0)
                     continue;
