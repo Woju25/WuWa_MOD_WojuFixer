@@ -62,7 +62,7 @@ public static class RoverIniIntegration
             // [Constants]. Update an existing declaration in place (including its
             // global keyword) instead of appending a second, local assignment.
             var match = Regex.Match(section,
-                @"(?im)^[ \\t]*(?:global[ \\t]+)?" + Regex.Escape(key) + @"[ \\t]*=[^;\\r\\n]*");
+                @"(?im)^[ \t]*(?:global[ \t]+)?" + Regex.Escape(key) + @"[ \t]*=[^;\r\n]*");
             string declaration = "global " + key + " = " + value;
             if (match.Success)
             {
