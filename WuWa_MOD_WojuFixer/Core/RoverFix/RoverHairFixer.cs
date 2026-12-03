@@ -15,6 +15,11 @@ public sealed record RoverHairSplitResult(string UpdatedIni,bool Changed,string?
 /// <summary>Conservative port of Moonholder's Rover hair component split.</summary>
 public static class RoverHairFixer
 {
+    public static RoverHairSplitOptions? GetDefaultOptions(string characterName) =>
+        characterName.Equals("RoverMale",StringComparison.OrdinalIgnoreCase)
+            ? new RoverHairSplitOptions("144738","32112",139,24)
+            : null;
+
     public static RoverHairSplitResult SplitComponent0(string ini,RoverHairSplitOptions options)
     {
         ArgumentNullException.ThrowIfNull(ini);ArgumentNullException.ThrowIfNull(options);
