@@ -70,7 +70,7 @@ public static class RoverFixer
         var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
         string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
-        var componentHashes=Regex.Matches(request.IniText,@"(?im)^\\s*hash\\s*=\\s*([0-9a-f]{8})")
+        var componentHashes=Regex.Matches(request.IniText,@"(?im)^\s*hash\s*=\s*([0-9a-f]{8})")
             .Select(m=>m.Groups[1].Value).ToArray();
         var hairOptions=request.HairSplitOptions;
         if(hairOptions is null && RoverHairFixer.HasHairTextureTrigger(request.Profile,componentHashes))
