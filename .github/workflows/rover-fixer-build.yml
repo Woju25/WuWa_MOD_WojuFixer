@@ -20,7 +20,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Restore
-        run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj
+        run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --runtime win-x64
       - name: Build
         run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore
       - name: Publish first-test build
