@@ -195,8 +195,9 @@ public static class ShapeKeyTransplant
                 for (int a = 0; a < 3; a++)
                 {
                     var sorted = deltaSource[a].Order().ToArray();
-                    shift[a] = sorted.Length % 2 == 1 ? sorted[sorted.Length / 2] :
-                        (sorted[sorted.Length / 2 - 1] + sorted[sorted.Length / 2]) * .5f;
+                    // Match Moonholder median_f32 exactly: for an even sample count,
+                    // select the upper middle element (len / 2), do not average the pair.
+                    shift[a] = sorted[sorted.Length / 2];
                 }
             if (shift.Sum(x => x*x) <= .0001f) Array.Clear(shift);
             float coverage = (float)uvHits / Math.Max(parsed.Count, 1);
