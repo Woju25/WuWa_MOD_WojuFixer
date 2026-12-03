@@ -1,0 +1,222 @@
+// Adapted from Moonholder Wuwa Mod Fixer v3.8.0 collector and ShapeKey pipeline.
+// Original Author: Moonholder
+// Original Project: https://github.com/Moonholder/Wuwa_Mod_Fixer
+// Original License: GNU General Public License v3.0
+
+using System.Text;
+using System.Text.RegularExpressions;
+using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
+using WuWa_MOD_WojuFixer.Core.RoverFix.ShapeKey;
+
+namespace WuWa_MOD_WojuFixer.Core.RoverFix;
+
+/// <summary>
+/// File-system adapter that discovers WWMI resources, invokes the in-memory Rover
+/// pipeline, and backs up every changed source file before writing any output.
+/// </summary>
+public static class RoverFixFolderProcessor
+{
+    private static readonly Regex Section = new(
+        @"(?ims)^\[(?<name>[^\]\r\n]+)\]\s*\r?\n(?<body>.*?)(?=^\s*\[[^\]\r\n]+\]\s*(?:\r?$)|\z)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex Hash = new(
+        @"(?im)^\s*hash\s*=\s*(?<hash>[0-9a-f]{8})\s*(?:;.*)?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex Filename = new(
+        @"(?im)^\s*filename\s*=\s*[""]?(?<file>[^"";\r\n]+?\.buf)[""]?\s*(?:;.*)?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex DrawIndexed = new(
+        @"(?i)\bdrawindexed\s*=\s*(?<count>\d+)\s*,\s*(?<offset>\d+)\s*,",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    public sealed record Summary(int IniScanned, int RoverDetected, int Fixed, int Skipped, int Failed);
+
+    public static Summary Apply(string folder, Action<string>? log = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        if (!Directory.Exists(folder))
+            throw new DirectoryNotFoundException(folder);
+
+        int scanned = 0, detected = 0, fixedCount = 0, skipped = 0, failed = 0;
+        foreach (var iniPath in Directory.EnumerateFiles(folder, "*.ini", SearchOption.AllDirectories)
+                     .Where(p => !Path.GetFileName(p).Contains("disabled", StringComparison.OrdinalIgnoreCase)))
+        {
+            scanned++;
+            try
+            {
+                var ini = File.ReadAllText(iniPath, Encoding.UTF8);
+                var componentHashes = GetComponentHashes(ini);
+                var matches = RoverProfiles.All.Values
+                    .Where(p => p.TriggerHashes.Overlaps(componentHashes))
+                    .ToArray();
+                if (matches.Length == 0)
+                    continue;
+                detected++;
+                if (matches.Length > 1)
+                {
+                    skipped++;
+                    log?.Invoke($"Rover skipped: ambiguous profile match in {Path.GetFileName(iniPath)} ({string.Join(", ", matches.Select(x => x.CharacterName))}).");
+                    continue;
+                }
+
+                var profile = matches[0];
+                var baseDir = Path.GetDirectoryName(iniPath)!;
+                var offsetPath = FindBuffer(ini, "ShapeKeyOffset", baseDir);
+                var idPath = FindBuffer(ini, "ShapeKeyVertexId", baseDir);
+                var valuePath = FindBuffer(ini, "ShapeKeyVertexOffset", baseDir);
+                if (offsetPath is null || idPath is null || valuePath is null)
+                {
+                    skipped++;
+                    log?.Invoke($"Rover skipped: ShapeKey buffers are incomplete in {Path.GetFileName(iniPath)}.");
+                    continue;
+                }
+
+                var positionPath = FindBuffer(ini, "Position", baseDir);
+                var indexPath = FindBuffer(ini, "Index", baseDir);
+                var texcoordPath = FindBuffer(ini, "TexCoord", baseDir);
+                var colorPath = FindBuffer(ini, "Color", baseDir);
+                var vectorPath = FindBuffer(ini, "Vector", baseDir);
+                if (positionPath is null || indexPath is null || texcoordPath is null)
+                {
+                    skipped++;
+                    log?.Invoke($"Rover skipped: Position/Index/TexCoord resource missing in {Path.GetFileName(iniPath)}.");
+                    continue;
+                }
+
+                var assetPath = RoverReferenceAssets.GetPath(AppContext.BaseDirectory, profile);
+                if (!File.Exists(assetPath))
+                {
+                    skipped++;
+                    log?.Invoke($"Rover skipped: reference asset not found ({profile.ReferenceAssetFile}).");
+                    continue;
+                }
+
+                var request = new RoverFixRequest
+                {
+                    Profile = profile,
+                    OffsetBuffer = File.ReadAllBytes(offsetPath),
+                    VertexIdBuffer = File.ReadAllBytes(idPath),
+                    VertexOffsetBuffer = File.ReadAllBytes(valuePath),
+                    PositionBuffer = File.ReadAllBytes(positionPath),
+                    TexcoordBuffer = File.ReadAllBytes(texcoordPath),
+                    IndexBuffer = File.ReadAllBytes(indexPath),
+                    ColorBuffer = colorPath is not null ? File.ReadAllBytes(colorPath) : [],
+                    VectorBuffer = vectorPath is not null ? File.ReadAllBytes(vectorPath) : [],
+                    DrawRanges = ParseDrawRanges(ini),
+                    ReferenceAssetBytes = File.ReadAllBytes(assetPath),
+                    IniText = ini
+                };
+
+                var result = RoverFixer.Run(request);
+                if (!result.Changed)
+                {
+                    skipped++;
+                    log?.Invoke($"Rover: no changes required for {Path.GetFileName(iniPath)} ({profile.CharacterName}).");
+                    continue;
+                }
+
+                var writes = new List<(string Path, byte[] Bytes)>
+                {
+                    (offsetPath, result.OffsetBuffer),
+                    (idPath, result.VertexIdBuffer),
+                    (valuePath, result.VertexOffsetBuffer),
+                    (positionPath, result.PositionBuffer)
+                };
+                if (colorPath is not null) writes.Add((colorPath, result.ColorBuffer));
+                if (vectorPath is not null) writes.Add((vectorPath, result.VectorBuffer));
+
+                // Backup all affected files first. If backup creation fails, nothing is written.
+                var changedWrites = writes.Where(x => !File.ReadAllBytes(x.Path).SequenceEqual(x.Bytes)).ToList();
+                bool iniChanged = !string.Equals(ini, result.IniText, StringComparison.Ordinal);
+                var targets = changedWrites.Select(x => x.Path).Concat(iniChanged ? [iniPath] : []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                foreach (var target in targets)
+                {
+                    var backup = BackupManager.CreateBackupPath(target, BackupType.VertexGroupFix);
+                    BackupManager.CreateBackupAndRegister(target, backup);
+                }
+
+                foreach (var write in changedWrites)
+                    File.WriteAllBytes(write.Path, write.Bytes);
+                if (iniChanged)
+                    File.WriteAllText(iniPath, result.IniText, new UTF8Encoding(false));
+
+                fixedCount++;
+                log?.Invoke($"Rover fixed: {Path.GetFileName(iniPath)} ({profile.CharacterName}); {result.Diagnostics.Count} diagnostic(s).");
+                foreach (var item in result.Diagnostics)
+                    log?.Invoke($"  {item}");
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                log?.Invoke($"Rover ERROR: {Path.GetFileName(iniPath)} — {ex.Message}");
+            }
+        }
+
+        return new Summary(scanned, detected, fixedCount, skipped, failed);
+    }
+
+    private static HashSet<string> GetComponentHashes(string ini)
+    {
+        var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match section in Section.Matches(ini))
+        {
+            if (!Regex.IsMatch(section.Groups["name"].Value.Trim(), @"^TextureOverrideComponent\d+$", RegexOptions.IgnoreCase))
+                continue;
+            foreach (Match hash in Hash.Matches(section.Groups["body"].Value))
+                hashes.Add(hash.Groups["hash"].Value);
+        }
+        return hashes;
+    }
+
+    private static string? FindBuffer(string ini, string resourceType, string baseDir)
+    {
+        var prefix = "Resource" + resourceType + "Buffer";
+        foreach (Match section in Section.Matches(ini))
+        {
+            var name = section.Groups["name"].Value.Trim();
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("Override", StringComparison.OrdinalIgnoreCase) ||
+                name.EndsWith("RW", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var match = Filename.Match(section.Groups["body"].Value);
+            if (!match.Success) continue;
+            var relative = match.Groups["file"].Value.Trim().Trim('"');
+            var candidate = Path.GetFullPath(Path.Combine(baseDir, relative));
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        // Some older templates omit explicit resource sections; only use a unique
+        // conventional filename match to avoid accidentally selecting another mesh.
+        var matches = Directory.EnumerateFiles(baseDir, resourceType + "*.buf", SearchOption.AllDirectories).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
+    private static IReadOnlyList<ComponentDrawRange> ParseDrawRanges(string ini)
+    {
+        var ranges = new List<ComponentDrawRange>();
+        foreach (Match section in Section.Matches(ini))
+        {
+            var match = Regex.Match(section.Groups["name"].Value.Trim(), @"^TextureOverrideComponent(?<id>\d+)$", RegexOptions.IgnoreCase);
+            if (!match.Success || !int.TryParse(match.Groups["id"].Value, out int id)) continue;
+
+            var draws = DrawIndexed.Matches(section.Groups["body"].Value);
+            if (draws.Count == 0) continue;
+            int min = int.MaxValue, max = 0;
+            foreach (Match draw in draws)
+            {
+                if (!int.TryParse(draw.Groups["count"].Value, out int count) ||
+                    !int.TryParse(draw.Groups["offset"].Value, out int offset) || count < 0 || offset < 0)
+                    continue;
+                min = Math.Min(min, offset);
+                max = Math.Max(max, checked(offset + count));
+            }
+            if (min != int.MaxValue && max > min)
+                ranges.Add(new ComponentDrawRange(id, max - min, min));
+        }
+        return ranges;
+    }
+}
