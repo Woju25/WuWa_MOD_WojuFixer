@@ -108,10 +108,17 @@ public static class RoverProfiles
         All.TryGetValue(id, out profile!);
 
     /// <summary>Finds a profile only when one of its exact ShapeKey trigger hashes matches.</summary>
-    public static RoverProfileDefinition? FindByShapeKeyTrigger(IEnumerable<string> hashes)
+    public static IReadOnlyList<RoverProfileDefinition> FindProfilesByShapeKeyTrigger(IEnumerable<string> hashes)
     {
         var candidates = new HashSet<string>(hashes.Where(h => !string.IsNullOrWhiteSpace(h)), StringComparer.OrdinalIgnoreCase);
-        return All.Values.SingleOrDefault(p => p.TriggerHashes.Overlaps(candidates));
+        return All.Values.Where(p => p.TriggerHashes.Overlaps(candidates)).ToArray();
+    }
+
+    /// <summary>Returns a profile only for an unambiguous exact trigger match.</summary>
+    public static RoverProfileDefinition? FindByShapeKeyTrigger(IEnumerable<string> hashes)
+    {
+        var matches = FindProfilesByShapeKeyTrigger(hashes);
+        return matches.Count == 1 ? matches[0] : null;
     }
 
     private static RoverHashReplacement Map(string[] oldHashes, string newHash) =>
