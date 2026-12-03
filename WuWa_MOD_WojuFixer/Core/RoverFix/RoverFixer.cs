@@ -27,6 +27,7 @@ public sealed class RoverFixRequest
     public IReadOnlySet<int> CustomChannelIds { get; init; }=new HashSet<int>();
     public IReadOnlyDictionary<int,IReadOnlyList<ShapeKeyRemapTarget>> ExpressionRemap { get; init; }=new Dictionary<int,IReadOnlyList<ShapeKeyRemapTarget>>();
     public string IniText { get; init; }="";
+    public RoverHairSplitOptions? HairSplitOptions { get; init; }
 }
 public sealed record RoverFixResult(byte[] OffsetBuffer,byte[] VertexIdBuffer,byte[] VertexOffsetBuffer,byte[] PositionBuffer,byte[] ColorBuffer,byte[] VectorBuffer,string IniText,bool Changed,IReadOnlyList<string> Diagnostics);
 
@@ -58,8 +59,11 @@ public static class RoverFixer
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
         if(partition is not null){var map=ShapeKeyTransplant.TransferLegacySurface(asset,positions,partition,request.Profile.FaceComponent,request.Profile.EyeComponent);if(map is not null){var mouth=ShapeKeySurfaceRepair.RepairMouthRest(asset,map,partition,request.IndexBuffer,positions,request.Profile.FaceComponent);if(mouth.Lips+mouth.RigidTeeth>0)log.Add($"Surface repair: {mouth.Lips} lip, {mouth.RigidTeeth} rigid tooth vertices.");if(colors.Length>0){int changed=ShapeKeySurfaceRepair.RepairFaceColorAligned(asset,positions,partition.Texcoords,partition.FaceCandidates.Concat(partition.TeethCandidates),request.Profile.FaceComponent,map.HeadShift,colors);if(changed>0)log.Add($"Restored face color on {changed} vertices.");}if(vectors.Length>0&&partition.HairCandidates.Count>0){int changed=ShapeKeySurfaceRepair.RepairHairFrame(asset,positions,partition.Texcoords,partition.HairCandidates,vectors);if(changed>0)log.Add($"Restored tangent frame on {changed} vertices.");}}}
         var ini=RoverIniIntegration.Apply(request.IniText,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
+        string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
-        bool changed=!rebuilt.OffsetBuffer.SequenceEqual(request.OffsetBuffer)||!rebuilt.VertexIdBuffer.SequenceEqual(request.VertexIdBuffer)||!rebuilt.VertexOffsetBuffer.SequenceEqual(request.VertexOffsetBuffer)||!positions.SequenceEqual(request.PositionBuffer)||!colors.SequenceEqual(request.ColorBuffer)||!vectors.SequenceEqual(request.VectorBuffer)||!string.Equals(ini.Text,request.IniText,StringComparison.Ordinal);
-        return new(rebuilt.OffsetBuffer,rebuilt.VertexIdBuffer,rebuilt.VertexOffsetBuffer,positions,colors,vectors,ini.Text,changed,log);
+        var hairOptions=request.HairSplitOptions??RoverHairFixer.GetDefaultOptions(request.Profile.CharacterName);
+        if(hairOptions is not null){var hair=RoverHairFixer.SplitComponent0(iniText,hairOptions);iniText=hair.UpdatedIni;if(hair.Changed)log.Add("Split Rover hair into Component6.");else if(hair.Reason is not null)log.Add(hair.Reason);}
+        bool changed=!rebuilt.OffsetBuffer.SequenceEqual(request.OffsetBuffer)||!rebuilt.VertexIdBuffer.SequenceEqual(request.VertexIdBuffer)||!rebuilt.VertexOffsetBuffer.SequenceEqual(request.VertexOffsetBuffer)||!positions.SequenceEqual(request.PositionBuffer)||!colors.SequenceEqual(request.ColorBuffer)||!vectors.SequenceEqual(request.VectorBuffer)||!string.Equals(iniText,request.IniText,StringComparison.Ordinal);
+        return new(rebuilt.OffsetBuffer,rebuilt.VertexIdBuffer,rebuilt.VertexOffsetBuffer,positions,colors,vectors,iniText,changed,log);
     }
 }
