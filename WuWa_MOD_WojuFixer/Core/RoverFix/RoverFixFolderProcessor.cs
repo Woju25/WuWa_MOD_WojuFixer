@@ -181,7 +181,12 @@ public static class RoverFixFolderProcessor
                 var targets = changedWrites.Select(x => x.Path).Concat(iniChanged ? [iniPath] : []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 foreach (var target in targets)
                 {
-                    var backup = BackupManager.CreateBackupPath(target, BackupType.VertexGroupFix);
+                    // ShapeKey buffers must carry the SK backup tag, not VG.
+                    // VG is reserved for Blend.buf / vertex-group remapping.
+                    var backupType = Path.GetFileName(target).StartsWith("ShapeKey", StringComparison.OrdinalIgnoreCase)
+                        ? BackupType.ShapeKeyFix
+                        : BackupType.VertexGroupFix;
+                    var backup = BackupManager.CreateBackupPath(target, backupType);
                     BackupManager.CreateBackupAndRegister(target, backup);
                 }
 
