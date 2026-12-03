@@ -107,6 +107,7 @@ public static class RoverFixFolderProcessor
                     VectorBuffer = vectorPath is not null ? File.ReadAllBytes(vectorPath) : [],
                     DrawRanges = ParseDrawRanges(ini),
                     ReferenceAssetBytes = File.ReadAllBytes(assetPath),
+                    ExpressionRemap = RoverExpressionMappings.Get(profile.Id),
                     IniText = ini
                 };
 
