@@ -317,8 +317,10 @@ public static class RoverFixer
             : batches.Count;
         log.Add($"ShapeKey layout: {layout}; input batches: {batches.Count}; output batches: {outputBatchCount}; channels: {channelMap.Count}.");
         var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,outputBatchCount,request.Profile.OffsetStride);
+        // Keep the Rover conversion path faithful to Moonholder v3.8.0:
+        // repair_surface only rebuilds ShapeKey channels. It does not rewrite
+        // Position.buf, Color.buf, or Vector.buf after the surface transfer.
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
-        if(partition is not null){var map=ShapeKeyTransplant.TransferLegacySurface(asset,positions,partition,request.Profile.FaceComponent,request.Profile.EyeComponent);if(map is not null){var mouth=ShapeKeySurfaceRepair.RepairMouthRest(asset,map,partition,request.IndexBuffer,positions,request.Profile.FaceComponent);if(mouth.Lips+mouth.RigidTeeth>0)log.Add($"Surface repair: {mouth.Lips} lip, {mouth.RigidTeeth} rigid tooth vertices.");if(colors.Length>0){int colorChanged=ShapeKeySurfaceRepair.RepairFaceColorAligned(asset,positions,partition.Texcoords,partition.FaceCandidates.Concat(partition.TeethCandidates),request.Profile.FaceComponent,map.HeadShift,colors);if(colorChanged>0)log.Add($"Restored face color on {colorChanged} vertices.");}if(vectors.Length>0&&partition.HairCandidates.Count>0){int vectorChanged=ShapeKeySurfaceRepair.RepairHairFrame(asset,positions,partition.Texcoords,partition.HairCandidates,vectors);if(vectorChanged>0)log.Add($"Restored tangent frame on {vectorChanged} vertices.");}}}
         var hashUpdate=RoverHashIntegration.Apply(request.IniText,request.Profile);
         if(hashUpdate.Changed)log.AddRange(hashUpdate.Changes.Select(x=>$"Mesh hash: {x}."));
         var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,outputBatchCount>1);
