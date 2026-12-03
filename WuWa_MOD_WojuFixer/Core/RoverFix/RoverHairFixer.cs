@@ -105,10 +105,10 @@ public static class RoverHairFixer
 
                 if (bindings.Any(line => Regex.IsMatch(line, @"^\s*ps-t1\s*=", RegexOptions.IgnoreCase)))
                 {
-                    int insertAt = output.FindIndex(line => Regex.IsMatch(line, @"^\s*handling\s*=\s*skip", RegexOptions.IgnoreCase));
-                    if (insertAt >= 0) insertAt++;
-                    else insertAt = output.Count;
-                    output.InsertRange(insertAt, bindings);
+                    int hairInsertAt = output.FindIndex(line => Regex.IsMatch(line, @"^\s*handling\s*=\s*skip", RegexOptions.IgnoreCase));
+                    if (hairInsertAt >= 0) hairInsertAt++;
+                    else hairInsertAt = output.Count;
+                    output.InsertRange(hairInsertAt, bindings);
                 }
             }
         }
