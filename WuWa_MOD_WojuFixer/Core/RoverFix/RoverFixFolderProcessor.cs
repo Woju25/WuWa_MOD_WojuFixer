@@ -63,6 +63,7 @@ public static class RoverFixFolderProcessor
                 }
 
                 var profile = matches[0];
+                log?.Invoke($"Rover detected: {profile.CharacterName} profile in {Path.GetFileName(iniPath)} (matched component hash: {string.Join(", ", profile.TriggerHashes.Intersect(componentHashes, StringComparer.OrdinalIgnoreCase))}).");
                 var baseDir = Path.GetDirectoryName(iniPath)!;
                 var offsetPath = FindBuffer(ini, "ShapeKeyOffset", baseDir);
                 var idPath = FindBuffer(ini, "ShapeKeyVertexId", baseDir);
@@ -94,6 +95,9 @@ public static class RoverFixFolderProcessor
                     continue;
                 }
 
+                log?.Invoke($"Rover resources resolved: Offset={Path.GetFileName(offsetPath)}, VertexId={Path.GetFileName(idPath)}, VertexOffset={Path.GetFileName(valuePath)}, Position={Path.GetFileName(positionPath)}, Index={Path.GetFileName(indexPath)}, TexCoord={Path.GetFileName(texcoordPath)}.");
+                log?.Invoke($"Rover reference asset: {profile.ReferenceAssetFile}.");
+
                 var request = new RoverFixRequest
                 {
                     Profile = profile,
@@ -111,7 +115,12 @@ public static class RoverFixFolderProcessor
                     IniText = ini
                 };
 
+                log?.Invoke($"Rover input sizes: Offset={request.OffsetBuffer.Length}, VertexId={request.VertexIdBuffer.Length}, VertexOffset={request.VertexOffsetBuffer.Length}, Position={request.PositionBuffer.Length}, Index={request.IndexBuffer.Length}, TexCoord={request.TexcoordBuffer.Length} bytes.");
                 var result = RoverFixer.Run(request);
+                log?.Invoke($"Rover pipeline completed: changed={result.Changed}, diagnostics={result.Diagnostics.Count}.");
+                foreach (var item in result.Diagnostics)
+                    log?.Invoke($"  {item}");
+
                 if (!result.Changed)
                 {
                     skipped++;
@@ -146,8 +155,6 @@ public static class RoverFixFolderProcessor
 
                 fixedCount++;
                 log?.Invoke($"Rover fixed: {Path.GetFileName(iniPath)} ({profile.CharacterName}); {result.Diagnostics.Count} diagnostic(s).");
-                foreach (var item in result.Diagnostics)
-                    log?.Invoke($"  {item}");
             }
             catch (Exception ex)
             {
