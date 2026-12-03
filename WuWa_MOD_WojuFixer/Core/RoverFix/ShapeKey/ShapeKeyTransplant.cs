@@ -116,7 +116,8 @@ public static class ShapeKeyTransplant
             var lookup=new Dictionary<uint,int>(); for(int i=0;i<ch.VertexIds.Length;i++) lookup[ch.VertexIds[i]]=i;
             var ids=new List<uint>(); var values=new List<ushort>();
             foreach(var (modId,refId) in mapping) if(lookup.TryGetValue((uint)refId,out int vi)) { ids.Add(modId); values.AddRange(ch.Values.AsSpan(vi*6,6).ToArray()); }
-            channels.Add(new(ch.Channel,ids.ToArray(),values.ToArray(),ids.Count,ch.VertexIds.Length));
+            // Moonholder's shared-surface transfer reports the mapped reference subset as its denominator.
+            channels.Add(new(ch.Channel,ids.ToArray(),values.ToArray(),ids.Count,ids.Count));
         }
         return new SurfaceTransfer{Correspondence=mapping,Vertices=mapping.Select(x=>x.ModVertex).ToList(),Channels=channels,HeadShift=shift,UvCoverage=coverage,UvUntrusted=coverage<0.90f,UvMatched=uvMatched};
     }
