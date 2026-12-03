@@ -1,0 +1,65 @@
+// Adapted from Moonholder Wuwa Mod Fixer v3.8.0.
+// Original Author: Moonholder
+// Original Project: https://github.com/Moonholder/Wuwa_Mod_Fixer
+// Original License: GNU General Public License v3.0
+// C# port for Woju MOD Fixer. Preserve this notice when redistributing.
+
+using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
+using WuWa_MOD_WojuFixer.Core.RoverFix.ShapeKey;
+
+namespace WuWa_MOD_WojuFixer.Core.RoverFix;
+
+public sealed class RoverFixRequest
+{
+    public required RoverProfileDefinition Profile { get; init; }
+    public required byte[] OffsetBuffer { get; init; }
+    public required byte[] VertexIdBuffer { get; init; }
+    public required byte[] VertexOffsetBuffer { get; init; }
+    public required byte[] PositionBuffer { get; init; }
+    public byte[] TexcoordBuffer { get; init; }=[];
+    public byte[] IndexBuffer { get; init; }=[];
+    public byte[] ColorBuffer { get; init; }=[];
+    public byte[] VectorBuffer { get; init; }=[];
+    public IReadOnlyList<ComponentDrawRange> DrawRanges { get; init; }=[];
+    public required byte[] ReferenceAssetBytes { get; init; }
+    public IReadOnlyList<int> TransplantChannels { get; init; }=[];
+    public IReadOnlySet<int> ForceTransplantChannels { get; init; }=new HashSet<int>();
+    public IReadOnlySet<int> CustomChannelIds { get; init; }=new HashSet<int>();
+    public IReadOnlyDictionary<int,IReadOnlyList<ShapeKeyRemapTarget>> ExpressionRemap { get; init; }=new Dictionary<int,IReadOnlyList<ShapeKeyRemapTarget>>();
+    public string IniText { get; init; }="";
+}
+public sealed record RoverFixResult(byte[] OffsetBuffer,byte[] VertexIdBuffer,byte[] VertexOffsetBuffer,byte[] PositionBuffer,byte[] ColorBuffer,byte[] VectorBuffer,string IniText,bool Changed,IReadOnlyList<string> Diagnostics);
+
+/// <summary>In-memory Rover ShapeKey pipeline. Callers own backup and atomic file writes.</summary>
+public static class RoverFixer
+{
+    public static RoverFixResult Run(RoverFixRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);var log=new List<string>();
+        var layout=ShapeKeyBufferCodec.DetectLayout(request.OffsetBuffer);
+        if(layout==ShapeKeyBufferLayout.Malformed)throw new InvalidDataException("Unsupported or malformed ShapeKeyOffset layout.");
+        if(layout!=ShapeKeyBufferLayout.Modern)throw new NotSupportedException("Legacy flat ShapeKeyOffset layouts must be normalized before RoverFixer can rebuild them.");
+        var asset=SkRefParser.Parse(request.ReferenceAssetBytes);
+        if(asset.RigKind!=RoverRigKind.Unspecified&&asset.RigKind!=request.Profile.RigKind)throw new InvalidDataException("Reference asset rig does not match the selected Rover profile.");
+        var batches=ShapeKeyBufferCodec.ReadBatches(request.OffsetBuffer,request.VertexIdBuffer,request.VertexOffsetBuffer,request.Profile.OffsetStride);
+        var channelMap=new Dictionary<int,ShapeKeyChannelData>();
+        foreach(var batch in batches)foreach(var ch in batch.Channels)channelMap[ch.ChannelIndex]=ch;
+        channelMap=LegacyShapeKeyNormalizer.RelocateLegacyChestChannels(channelMap,request.PositionBuffer).ToDictionary(x=>x.Key,x=>x.Value);
+        LegacyShapeKeyNormalizer.NormalizeHorizontalGaze(channelMap);
+        if(request.ExpressionRemap.Count>0)channelMap=ShapeKeyExpressionRemapper.Apply(channelMap,request.ExpressionRemap,request.PositionBuffer,request.CustomChannelIds).ToDictionary(x=>x.Key,x=>x.Value);
+        var partition=ShapeKeyPartition.Extract(request.IndexBuffer,request.TexcoordBuffer,request.DrawRanges,request.Profile);
+        var candidates=channelMap.Values.SelectMany(c=>c.Vertices).Select(v=>v.VertexId).Distinct().ToArray();
+        if(request.TransplantChannels.Count>0)
+        {
+            var incoming=ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,request.TransplantChannels,request.Profile.TransplantTolerance,partition);
+            foreach(var item in incoming){var force=request.ForceTransplantChannels.Contains(item.Channel);if(!channelMap.TryGetValue(item.Channel,out var existing)||ShapeKeyTransplant.ShouldReplaceChannel(existing,item,force)){var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};for(int i=0;i<item.VertexIds.Length;i++)replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],item.Values.AsSpan(i*6,12).ToArray()));channelMap[item.Channel]=replacement;log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}).");}}
+        }
+        var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,batches.Count,request.Profile.OffsetStride);
+        byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
+        if(partition is not null){var map=ShapeKeyTransplant.TransferLegacySurface(asset,positions,partition,request.Profile.FaceComponent,request.Profile.EyeComponent);if(map is not null){var mouth=ShapeKeySurfaceRepair.RepairMouthRest(asset,map,partition,request.IndexBuffer,positions,request.Profile.FaceComponent);if(mouth.Lips+mouth.RigidTeeth>0)log.Add($"Surface repair: {mouth.Lips} lip, {mouth.RigidTeeth} rigid tooth vertices.");if(colors.Length>0){int changed=ShapeKeySurfaceRepair.RepairFaceColorAligned(asset,positions,partition.Texcoords,partition.FaceCandidates.Concat(partition.TeethCandidates),request.Profile.FaceComponent,map.HeadShift,colors);if(changed>0)log.Add($"Restored face color on {changed} vertices.");}if(vectors.Length>0&&partition.EyesCandidates.Count>0){int changed=ShapeKeySurfaceRepair.RepairHairFrame(asset,positions,partition.Texcoords,partition.EyesCandidates,vectors);if(changed>0)log.Add($"Restored tangent frame on {changed} vertices.");}}}
+        var ini=RoverIniIntegration.Apply(request.IniText,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
+        if(ini.Changed)log.AddRange(ini.Changes);
+        bool changed=!rebuilt.OffsetBuffer.SequenceEqual(request.OffsetBuffer)||!rebuilt.VertexIdBuffer.SequenceEqual(request.VertexIdBuffer)||!rebuilt.VertexOffsetBuffer.SequenceEqual(request.VertexOffsetBuffer)||!positions.SequenceEqual(request.PositionBuffer)||!colors.SequenceEqual(request.ColorBuffer)||!vectors.SequenceEqual(request.VectorBuffer)||!string.Equals(ini.Text,request.IniText,StringComparison.Ordinal);
+        return new(rebuilt.OffsetBuffer,rebuilt.VertexIdBuffer,rebuilt.VertexOffsetBuffer,positions,colors,vectors,ini.Text,changed,log);
+    }
+}
