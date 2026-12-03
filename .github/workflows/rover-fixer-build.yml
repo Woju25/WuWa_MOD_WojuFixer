@@ -23,3 +23,12 @@ jobs:
         run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj
       - name: Build
         run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore
+      - name: Publish first-test build
+        run: dotnet publish WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore --runtime win-x64 --self-contained false --output artifacts/rover-fixer
+      - name: Upload first-test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Woju-Rover-Fixer-first-test
+          path: artifacts/rover-fixer/
+          if-no-files-found: error
+          retention-days: 14
