@@ -32,7 +32,7 @@ public static class ShapeKeyPartition
             return indexBuffer.Slice(start,length).ToArray().Chunk(4)
                 .Where(x=>x.Length==4).Select(x=>BinaryPrimitives.ReadUInt32LittleEndian(x)).Distinct().Order().ToList();
         }
-        var allFace=ReadComponent(profile.FaceComponent); var eyes=ReadComponent(profile.EyeComponent);
+        var allFace=ReadComponent(profile.FaceComponent); var eyes=ReadComponent(profile.EyeComponent); var hair=ReadComponent(0);
         var face=new List<uint>(); var teeth=new List<uint>();
         foreach(uint id in allFace)
         {
@@ -45,7 +45,7 @@ public static class ShapeKeyPartition
             face.Add(id);
         }
         if(face.Count==0&&teeth.Count==0&&eyes.Count==0)return null;
-        return new ComponentPartition{FaceCandidates=face,EyesCandidates=eyes,TeethCandidates=teeth,Texcoords=texcoordBuffer.ToArray()};
+        return new ComponentPartition{FaceCandidates=face,EyesCandidates=eyes,TeethCandidates=teeth,HairCandidates=hair,Texcoords=texcoordBuffer.ToArray()};
     }
     private static float Half(ReadOnlySpan<byte> bytes)=>(float)BitConverter.UInt16BitsToHalf(BinaryPrimitives.ReadUInt16LittleEndian(bytes));
 }
