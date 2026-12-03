@@ -6,6 +6,7 @@
 
 using System.Text;
 using System.Text.RegularExpressions;
+using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 
 namespace WuWa_MOD_WojuFixer.Core.RoverFix;
 
@@ -19,6 +20,27 @@ public static class RoverHairFixer
         characterName.Equals("RoverMale",StringComparison.OrdinalIgnoreCase)
             ? new RoverHairSplitOptions("144738","32112",139,24)
             : null;
+
+    public static RoverHairSplitOptions? GetDefaultOptions(RoverProfileDefinition profile) =>
+        profile.HairProfile is { } hair
+            ? new RoverHairSplitOptions(hair.MatchFirstIndex, hair.MatchIndexCount,
+                hair.VertexGroupOffset, hair.VertexGroupCount)
+            : null;
+
+    /// <summary>
+    /// Hair texture fixes are gated by the exact hair trigger hashes from the source
+    /// profile. Mesh hashes alone must not cause BC7 alpha rewriting.
+    /// </summary>
+    public static bool HasHairTextureTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
+    {
+        if (profile.HairProfile is not { } hair || hair.TriggerHashes.Count == 0)
+            return false;
+
+        var candidates = new HashSet<string>(
+            hashes.Where(h => !string.IsNullOrWhiteSpace(h)),
+            StringComparer.OrdinalIgnoreCase);
+        return hair.TriggerHashes.Overlaps(candidates);
+    }
 
     public static RoverHairSplitResult SplitComponent0(string ini,RoverHairSplitOptions options)
     {
