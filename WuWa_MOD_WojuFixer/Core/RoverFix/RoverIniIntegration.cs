@@ -31,7 +31,16 @@ public static class RoverIniIntegration
     }
     private static string ReplaceArrayValue(string text,int value,out bool changed)
     {
-        changed=false;var match=Regex.Match(text,@"(?im)^(\s*\$\w*array\w*\s*=\s*)(\d+)(\s*(?:;.*)?)$");if(!match.Success)return text;
-        if(match.Groups[2].Value==value.ToString(CultureInfo.InvariantCulture))return text;changed=true;return text[..match.Groups[2].Index]+value.ToString(CultureInfo.InvariantCulture)+text[(match.Groups[2].Index+match.Groups[2].Length)..];
-    }
-}
+        changed=false;
+        var header=Regex.Match(text,@"(?im)^\s*\[ResourceCustomShapeKeyValuesRW\]\s*$");
+        if(!header.Success)return text;
+        int start=header.Index+header.Length;
+        var next=Regex.Match(text[start..],@"(?im)^\s*\[[^\]]+\]");
+        int end=next.Success?start+next.Index:text.Length;
+        string section=text[start..end];
+        var match=Regex.Match(section,@"(?im)^(\s*array\s*=\s*)(\d+)");
+        if(!match.Success||match.Groups[2].Value==value.ToString(CultureInfo.InvariantCulture))return text;
+        changed=true;
+        section=section[..match.Groups[2].Index]+value.ToString(CultureInfo.InvariantCulture)+section[(match.Groups[2].Index+match.Groups[2].Length)..];
+        return text[..start]+section+text[end..];
+    }}
