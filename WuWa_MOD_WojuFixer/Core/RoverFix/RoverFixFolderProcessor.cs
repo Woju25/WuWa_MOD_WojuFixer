@@ -132,6 +132,7 @@ public static class RoverFixFolderProcessor
                 int vgChanges = RoverLegacyVertexGroupMapper.Apply(baseDir, processingIni, profile, log);
                 if (vgChanges > 0)
                     log?.Invoke($"Rover VG mapping completed: {vgChanges:N0} binary index value(s) updated.");
+                bool preprocessingChanged = texturePrepared.Changed || meshPrepared.Changed || vgChanges > 0;
 
                 var request = new RoverFixRequest
                 {
@@ -156,7 +157,8 @@ public static class RoverFixFolderProcessor
                 foreach (var item in result.Diagnostics)
                     log?.Invoke($"  {item}");
 
-                if (!result.Changed)
+                if (!result.Changed && !preprocessingChanged &&
+                    string.Equals(ini, result.IniText, StringComparison.Ordinal))
                 {
                     skipped++;
                     log?.Invoke($"Rover: no changes required for {Path.GetFileName(iniPath)} ({profile.CharacterName}).");
