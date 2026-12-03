@@ -1099,22 +1099,23 @@ namespace WuWa_MOD_WojuFixer
 
                     Log("Mode: Hash Replacement + StableTextures + High LOD Injection");
                 }
-                // STEP 1: Hash Replacement (always runs if enabled)
+                // STEP 1: Rover ShapeKey repair MUST run before global hash migration.
+                // The profile detector relies on original component hashes (for example
+                // Rover Male Regular b8b24b6c). Global hash replacement can migrate those
+                // hashes first and make the Rover profile impossible to identify.
+                Log("Rover Fix: scanning original component hashes before general hash replacement...");
+                await Task.Run(() =>
+                {
+                    var rover = RoverFixFolderProcessor.Apply(folder, Log);
+                    Log($"Rover Fix scan summary — INI scanned: {rover.IniScanned}, detected: {rover.RoverDetected}, fixed: {rover.Fixed}, skipped: {rover.Skipped}, failed: {rover.Failed}.");
+                });
+
+                // STEP 2: General hash replacement. Rover-specific component hash
+                // migration has already been handled by RoverHashIntegration.
                 if (runHashReplacement)
                 {
                     await RunHashReplacement(folder);
                 }
-
-                // Rover ShapeKey repair runs after hash migration so the profile
-                // can be identified from the updated component hashes.
-                await Task.Run(() =>
-                {
-                    var rover = RoverFixFolderProcessor.Apply(folder, Log);
-                    if (rover.RoverDetected > 0)
-                    {
-                        Log($"Rover Fix — detected: {rover.RoverDetected}, fixed: {rover.Fixed}, skipped: {rover.Skipped}, failed: {rover.Failed}.");
-                    }
-                });
 
                 // STEP 3: StableTextures Injection (if enabled)
                 if (runStableTextures)
