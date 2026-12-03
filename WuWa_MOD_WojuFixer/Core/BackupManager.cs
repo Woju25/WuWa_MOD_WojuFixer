@@ -12,6 +12,7 @@ namespace WuWa_MOD_WojuFixer.Core
         StableTextures,     // mod.ini.BAK.woju.STABLE.YYYY-MM-DD_HH-mm-ss
         InvisibleFix,       // Color.buf.BAK.woju.INVISIBLE.YYYY-MM-DD_HH-mm-ss
         VertexGroupFix,     // Blend.buf.BAK.woju.VG.YYYY-MM-DD_HH-mm-ss
+        ShapeKeyFix,        // ShapeKey*.buf.BAK.woju.SK.YYYY-MM-DD_HH-mm-ss
         DerivedHash         // mod.ini.BAK.woju.DERIVED.YYYY-MM-DD_HH-mm-ss
     }
 
@@ -48,6 +49,9 @@ namespace WuWa_MOD_WojuFixer.Core
 
                 BackupType.VertexGroupFix =>
                     $"{originalFilePath}{BackupPrefix}.VG.{timestamp}",
+
+                BackupType.ShapeKeyFix =>
+                    $"{originalFilePath}{BackupPrefix}.SK.{timestamp}",
 
                 BackupType.DerivedHash =>
                     $"{originalFilePath}{BackupPrefix}.DERIVED.{timestamp}",
@@ -364,6 +368,13 @@ namespace WuWa_MOD_WojuFixer.Core
                     StringComparison.OrdinalIgnoreCase))
             {
                 return BackupType.VertexGroupFix;
+            }
+
+            if (backupFileName.Contains(
+                    ".SK.",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BackupType.ShapeKeyFix;
             }
 
             if (backupFileName.Contains(
