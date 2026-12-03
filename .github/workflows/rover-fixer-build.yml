@@ -1,4 +1,4 @@
-name: Rover Fixer Build Validation # second-test-ready
+name: Rover Fixer Build Validation # third-test-ready
 
 on:
   push:
@@ -23,12 +23,12 @@ jobs:
         run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --runtime win-x64
       - name: Build
         run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore
-      - name: Publish second-test-ready build
+      - name: Publish third-test-ready build
         run: dotnet publish WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --no-restore --runtime win-x64 --self-contained false --output artifacts/rover-fixer
-      - name: Upload second-test-ready build
+      - name: Upload third-test-ready build
         uses: actions/upload-artifact@v4
         with:
-          name: Woju-Rover-Fixer-second-test-ready
+          name: Woju-Rover-Fixer-third-test-ready
           path: artifacts/rover-fixer/
           if-no-files-found: error
           retention-days: 14
