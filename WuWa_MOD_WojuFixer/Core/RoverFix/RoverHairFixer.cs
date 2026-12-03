@@ -80,6 +80,39 @@ public static class RoverHairFixer
             if(Regex.IsMatch(line,@"^\s*vg_count\s*=",RegexOptions.IgnoreCase))line=Regex.Replace(line,@"(vg_count\s*=\s*).*$", "$1"+options.VertexGroupCount,RegexOptions.IgnoreCase);
             output.Add(line);
         }
+        // Moonholder v3.5 copies the Rover hair diffuse resource binding into
+        // Component6 as ps-t1 when RabbitFX is not used.
+        bool hasRabbitFx = sections[source].Contains(@"Resource\\RabbitFX\\Diffuse", StringComparison.OrdinalIgnoreCase);
+        if (!hasRabbitFx && !output.Any(line => Regex.IsMatch(line, @"^\\s*ps-t1\\s*=", RegexOptions.IgnoreCase)))
+        {
+            var hairOverride = sections.FirstOrDefault(section =>
+                Header(section).StartsWith("TextureOverride", StringComparison.OrdinalIgnoreCase) &&
+                !Header(section).StartsWith("TextureOverrideComponent", StringComparison.OrdinalIgnoreCase) &&
+                Regex.IsMatch(section, @"(?im)^\\s*hash\\s*=\\s*(?:7de9f13a|e8349ade)\\s*(?:;.*)?$"));
+            if (hairOverride is not null)
+            {
+                var bindings = new List<string>();
+                foreach (string raw in hairOverride.Split('\\n').Skip(1))
+                {
+                    string trimmed = raw.Trim();
+                    if (trimmed.StartsWith("if ", StringComparison.OrdinalIgnoreCase) ||
+                        trimmed.StartsWith("else", StringComparison.OrdinalIgnoreCase) ||
+                        trimmed.Equals("endif", StringComparison.OrdinalIgnoreCase))
+                        bindings.Add(raw.TrimEnd('\\r'));
+                    else if (Regex.IsMatch(raw, @"^\\s*this\\s*=", RegexOptions.IgnoreCase))
+                        bindings.Add(Regex.Replace(raw, @"(this\\s*=)", "ps-t1 =", RegexOptions.IgnoreCase));
+                }
+
+                if (bindings.Any(line => Regex.IsMatch(line, @"^\\s*ps-t1\\s*=", RegexOptions.IgnoreCase)))
+                {
+                    int insertAt = output.FindIndex(line => Regex.IsMatch(line, @"^\\s*handling\\s*=\\s*skip", RegexOptions.IgnoreCase));
+                    if (insertAt >= 0) insertAt++;
+                    else insertAt = output.Count;
+                    output.InsertRange(insertAt, bindings);
+                }
+            }
+        }
+
         string body=string.Join(Environment.NewLine,output);
         string newSection="["+options.TargetSection+"]"+Environment.NewLine+body;
         if(merge&&!Regex.IsMatch(ini,@"\$merge_status_id_6\s*=",RegexOptions.IgnoreCase))
