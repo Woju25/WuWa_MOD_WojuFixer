@@ -136,16 +136,17 @@ public static class RoverTextureRestorer
                 if (!hash.Success || !hairHashes.Contains(hash.Groups["hash"].Value))
                     continue;
 
-                var resource = This.Match(section.Groups["body"].Value);
-                if (!resource.Success) continue;
-                string resourceName = resource.Groups["resource"].Value.Trim().Trim('"');
-                var resourceSection = sections.FirstOrDefault(s =>
-                    s.Groups["name"].Value.Equals(resourceName, StringComparison.OrdinalIgnoreCase));
-                if (resourceSection is null) continue;
-                var file = Filename.Match(resourceSection.Groups["body"].Value);
-                if (!file.Success) continue;
-                string relative = file.Groups["file"].Value.Trim().Trim('"');
-                texturePaths.Add(Path.GetFullPath(Path.Combine(baseDirectory, relative)));
+                foreach (Match resource in This.Matches(section.Groups["body"].Value))
+                {
+                    string resourceName = resource.Groups["resource"].Value.Trim().Trim('"');
+                    var resourceSection = sections.FirstOrDefault(s =>
+                        s.Groups["name"].Value.Equals(resourceName, StringComparison.OrdinalIgnoreCase));
+                    if (resourceSection is null) continue;
+                    var file = Filename.Match(resourceSection.Groups["body"].Value);
+                    if (!file.Success) continue;
+                    string relative = file.Groups["file"].Value.Trim().Trim('"');
+                    texturePaths.Add(Path.GetFullPath(Path.Combine(baseDirectory, relative)));
+                }
             }
 
             foreach (string texturePath in texturePaths)
