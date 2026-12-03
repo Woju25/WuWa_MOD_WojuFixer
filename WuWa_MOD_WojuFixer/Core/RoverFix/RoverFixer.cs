@@ -50,7 +50,13 @@ public static class RoverFixer
         foreach(var batch in batches)foreach(var ch in batch.Channels)channelMap[ch.ChannelIndex]=ch;
         channelMap=LegacyShapeKeyNormalizer.RelocateLegacyChestChannels(channelMap,request.PositionBuffer).ToDictionary(x=>x.Key,x=>x.Value);
         LegacyShapeKeyNormalizer.NormalizeHorizontalGaze(channelMap);
-        if(request.ExpressionRemap.Count>0)channelMap=ShapeKeyExpressionRemapper.Apply(channelMap,request.ExpressionRemap,request.PositionBuffer,request.CustomChannelIds).ToDictionary(x=>x.Key,x=>x.Value);
+        // Moonholder applies expression remapping to legacy layouts only.
+        // Modern multi-batch layouts already carry authoritative channel placement.
+        if(layout==ShapeKeyBufferLayout.Legacy && request.ExpressionRemap.Count>0)
+        {
+            channelMap=ShapeKeyExpressionRemapper.Apply(channelMap,request.ExpressionRemap,request.PositionBuffer,request.CustomChannelIds).ToDictionary(x=>x.Key,x=>x.Value);
+            log.Add($"Applied legacy expression remapping; highest channel: {channelMap.Keys.DefaultIfEmpty(0).Max()}.");
+        }
         var partition=ShapeKeyPartition.Extract(request.IndexBuffer,request.TexcoordBuffer,request.DrawRanges,request.Profile);
         var candidates=channelMap.Values.SelectMany(c=>c.Vertices).Select(v=>v.VertexId).Distinct().ToArray();
         var configuredChannels=request.TransplantChannels.Count>0?request.TransplantChannels:request.Profile.TransplantChannels;
@@ -63,12 +69,19 @@ public static class RoverFixer
             var incoming=ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,transplantChannels,request.Profile.TransplantTolerance,partition);
             foreach(var item in incoming){var force=forceChannels.Contains(item.Channel);if(!channelMap.TryGetValue(item.Channel,out var existing)||ShapeKeyTransplant.ShouldReplaceChannel(existing,item,force)){var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};for(int i=0;i<item.VertexIds.Length;i++){var payload=new byte[12];Buffer.BlockCopy(item.Values,i*6*2,payload,0,12);replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],payload));}channelMap[item.Channel]=replacement;log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}).");}}
         }
-        var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,batches.Count,request.Profile.OffsetStride);
+        // Legacy exports may map into channels above 126. Expand the output
+        // batch count to hold the highest remapped/transplanted channel, matching
+        // Moonholder's legacy rebuilder. Modern layouts retain their original batch count.
+        int outputBatchCount = layout==ShapeKeyBufferLayout.Legacy
+            ? Math.Max(1, (channelMap.Keys.DefaultIfEmpty(0).Max() / ShapeKeyBatchData.ChannelSlotCount) + 1)
+            : batches.Count;
+        log.Add($"ShapeKey layout: {layout}; input batches: {batches.Count}; output batches: {outputBatchCount}; channels: {channelMap.Count}.");
+        var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,outputBatchCount,request.Profile.OffsetStride);
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
         if(partition is not null){var map=ShapeKeyTransplant.TransferLegacySurface(asset,positions,partition,request.Profile.FaceComponent,request.Profile.EyeComponent);if(map is not null){var mouth=ShapeKeySurfaceRepair.RepairMouthRest(asset,map,partition,request.IndexBuffer,positions,request.Profile.FaceComponent);if(mouth.Lips+mouth.RigidTeeth>0)log.Add($"Surface repair: {mouth.Lips} lip, {mouth.RigidTeeth} rigid tooth vertices.");if(colors.Length>0){int colorChanged=ShapeKeySurfaceRepair.RepairFaceColorAligned(asset,positions,partition.Texcoords,partition.FaceCandidates.Concat(partition.TeethCandidates),request.Profile.FaceComponent,map.HeadShift,colors);if(colorChanged>0)log.Add($"Restored face color on {colorChanged} vertices.");}if(vectors.Length>0&&partition.HairCandidates.Count>0){int vectorChanged=ShapeKeySurfaceRepair.RepairHairFrame(asset,positions,partition.Texcoords,partition.HairCandidates,vectors);if(vectorChanged>0)log.Add($"Restored tangent frame on {vectorChanged} vertices.");}}}
         var hashUpdate=RoverHashIntegration.Apply(request.IniText,request.Profile);
         if(hashUpdate.Changed)log.AddRange(hashUpdate.Changes.Select(x=>$"Mesh hash: {x}."));
-        var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,batches.Count>1);
+        var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,outputBatchCount>1);
         string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
         var componentHashes=Regex.Matches(request.IniText,@"(?im)^\s*hash\s*=\s*([0-9a-f]{8})")
