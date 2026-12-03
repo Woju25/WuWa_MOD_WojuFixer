@@ -31,6 +31,25 @@ public static class RoverHairFixer
     /// Hair texture fixes are gated by the exact hair trigger hashes from the source
     /// profile. Mesh hashes alone must not cause BC7 alpha rewriting.
     /// </summary>
+    public static bool HasHairSplitTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
+    {
+        if (profile.HairProfile is not { } hair)
+            return false;
+
+        var candidates = new HashSet<string>(
+            hashes.Where(h => !string.IsNullOrWhiteSpace(h)),
+            StringComparer.OrdinalIgnoreCase);
+        if (hair.TriggerHashes.Overlaps(candidates))
+            return true;
+
+        foreach (var rule in profile.MainHashReplacements)
+        {
+            if (candidates.Contains(rule.NewHash) || rule.OldHashes.Any(candidates.Contains))
+                return true;
+        }
+        return false;
+    }
+
     public static bool HasHairTextureTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
     {
         if (profile.HairProfile is not { } hair || hair.TriggerHashes.Count == 0)
