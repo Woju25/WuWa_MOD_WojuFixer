@@ -40,7 +40,7 @@ namespace WuWa_MOD_WojuFixer
                 "Future game updates may introduce new issues that this version cannot fix.\n\n" +
                 "If a mod remains broken after using this fixer, please check YouTube: Woju for the latest fixer version.\n\n" +
                 "Press OK to continue.",
-                "Woju - WuWa MOD Fixer v3.8.1.0",
+                "Woju - WuWa MOD Fixer v3.8.1.1",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 

@@ -18,7 +18,7 @@ namespace WuWa_MOD_WojuFixer.Core
         public static List<Replacement> LoadReplacementsFromJson(string jsonPath)
         {
             if (!File.Exists(jsonPath))
-                throw new FileNotFoundException("Could not find hashes.json next to the app executable.", jsonPath);
+                throw new FileNotFoundException("Could not find hashes.json inside Assets JSON folder.", jsonPath);
 
             var json = File.ReadAllText(jsonPath, Encoding.UTF8);
 
@@ -61,7 +61,7 @@ namespace WuWa_MOD_WojuFixer.Core
         public static Dictionary<string, List<Replacement>> LoadCharacterReplacementsFromJson(string jsonPath)
         {
             if (!File.Exists(jsonPath))
-                throw new FileNotFoundException("Could not find hashes.json next to the app executable.", jsonPath);
+                throw new FileNotFoundException("Could not find hashes.json inside Assets JSON folder.", jsonPath);
 
             var json = File.ReadAllText(jsonPath, Encoding.UTF8);
 
@@ -124,12 +124,10 @@ namespace WuWa_MOD_WojuFixer.Core
             if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
                 throw new InvalidDataException($"Group '{groupName}' has an empty key/value.");
 
-            if (!from.StartsWith("hash = ", StringComparison.Ordinal) ||
-                !to.StartsWith("hash = ", StringComparison.Ordinal))
-            {
-                throw new InvalidDataException(
-                    $"Group '{groupName}' has invalid entry. Expected 'hash = ...' format but got: '{from}' -> '{to}'.");
-            }
+            // Replacement entries may contain hashes, numeric values, or other text.
+            // Do not enforce a specific prefix such as "hash = ".
+            // Only reject empty keys or values; ModIniProcessor handles the actual replacement.
+
         }
     }
 }
