@@ -199,11 +199,13 @@ public static class RoverFixer
         {
             bool hasAaRemap = request.ExpressionRemap.TryGetValue(22, out var aaTargets) &&
                 aaTargets.Any(t => t.TargetChannel == 44);
-            ShapeKeyChannelData? mouthChannel = hasAaRemap
-                ? extractedLegacyChannels.GetValueOrDefault(22)
-                : null;
-            if (mouthChannel is null && extractedLegacyChannels.ContainsKey(86))
-                mouthChannel = extractedLegacyChannels.GetValueOrDefault(44);
+            ShapeKeyChannelData? mouthChannel = null;
+            if (hasAaRemap)
+            {
+                mouthChannel = extractedLegacyChannels.GetValueOrDefault(22);
+                if (mouthChannel is null && extractedLegacyChannels.ContainsKey(86))
+                    mouthChannel = extractedLegacyChannels.GetValueOrDefault(44);
+            }
             if (mouthChannel is not null)
             {
                 var mouthIds = mouthChannel.Vertices.SelectMany(v => BitConverter.GetBytes(v.VertexId)).ToArray();
