@@ -128,6 +128,11 @@ public static class RoverFixFolderProcessor
                         log?.Invoke($"  {change}");
                 }
 
+                // Moonholder v3.5 runs VertexRemapFixer before ShapeKey repair.
+                int vgChanges = RoverLegacyVertexGroupMapper.Apply(baseDir, processingIni, profile, log);
+                if (vgChanges > 0)
+                    log?.Invoke($"Rover VG mapping completed: {vgChanges:N0} binary index value(s) updated.");
+
                 var request = new RoverFixRequest
                 {
                     Profile = profile,
