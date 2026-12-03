@@ -19,7 +19,7 @@ public sealed record ShapeKeyVertexPayload(
 
 public sealed class ShapeKeyChannelData
 {
-    public int ChannelIndex { get; init; }
+    public int ChannelIndex { get; set; }
     public List<ShapeKeyVertexPayload> Vertices { get; } = [];
     public int VertexCount => Vertices.Count;
 }
