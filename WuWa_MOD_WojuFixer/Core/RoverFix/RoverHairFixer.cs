@@ -92,13 +92,13 @@ public static class RoverHairFixer
             if (hairOverride is not null)
             {
                 var bindings = new List<string>();
-                foreach (string raw in hairOverride.Split('\\n').Skip(1))
+                foreach (string raw in hairOverride.Split('\n').Skip(1))
                 {
                     string trimmed = raw.Trim();
                     if (trimmed.StartsWith("if ", StringComparison.OrdinalIgnoreCase) ||
                         trimmed.StartsWith("else", StringComparison.OrdinalIgnoreCase) ||
                         trimmed.Equals("endif", StringComparison.OrdinalIgnoreCase))
-                        bindings.Add(raw.TrimEnd('\\r'));
+                        bindings.Add(raw.TrimEnd('\r'));
                     else if (Regex.IsMatch(raw, @"^\s*this\s*=", RegexOptions.IgnoreCase))
                         bindings.Add(Regex.Replace(raw, @"(this\s*=)", "ps-t1 =", RegexOptions.IgnoreCase));
                 }
