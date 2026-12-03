@@ -58,17 +58,22 @@ public static class RoverIniIntegration
 
         void Set(string key, string value)
         {
-            var match = Regex.Match(section, @"(?im)^\s*" + Regex.Escape(key) + @"\s*=\s*([^;\r\n]*)");
+            // Moonholder keeps all batch constants as global declarations inside
+            // [Constants]. Update an existing declaration in place (including its
+            // global keyword) instead of appending a second, local assignment.
+            var match = Regex.Match(section,
+                @"(?im)^[ \\t]*(?:global[ \\t]+)?" + Regex.Escape(key) + @"[ \\t]*=[^;\\r\\n]*");
+            string declaration = "global " + key + " = " + value;
             if (match.Success)
             {
-                if (match.Groups[1].Value.Trim() == value) return;
-                section = section.Remove(match.Groups[1].Index, match.Groups[1].Length)
-                    .Insert(match.Groups[1].Index, value);
+                if (string.Equals(match.Value.Trim(), declaration, StringComparison.Ordinal)) return;
+                section = section.Remove(match.Index, match.Length)
+                    .Insert(match.Index, declaration);
                 changes.Add(key);
             }
             else
             {
-                section += Environment.NewLine + key + " = " + value;
+                section += Environment.NewLine + declaration;
                 changes.Add(key);
             }
         }
