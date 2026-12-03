@@ -14,7 +14,8 @@ public sealed class ComponentPartition
 {
     public List<uint> FaceCandidates { get; init; } = [];
     public List<uint> EyesCandidates { get; init; } = [];
-    public List<uint> TeethCandidates { get; init; } = [];\n    public List<uint> HairCandidates { get; init; } = [];
+    public List<uint> TeethCandidates { get; init; } = [];
+    public List<uint> HairCandidates { get; init; } = [];
     public byte[] Texcoords { get; init; } = [];
     public Dictionary<uint, float[]> MouthMotion { get; } = [];
 
