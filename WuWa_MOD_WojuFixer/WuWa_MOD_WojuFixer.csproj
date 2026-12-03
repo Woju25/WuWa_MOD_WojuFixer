@@ -80,6 +80,10 @@
   </ItemGroup>
 
 
+  <ItemGroup>
+    <PackageReference Include="Pfim" Version="0.11.4" />
+  </ItemGroup>
+
   <!-- Moonholder Rover ShapeKey reference assets (GPL-3.0; attribution retained). -->
   <ItemGroup>
     <Content Include="Assets\RoverFix\ShapeKey\*.skref">
