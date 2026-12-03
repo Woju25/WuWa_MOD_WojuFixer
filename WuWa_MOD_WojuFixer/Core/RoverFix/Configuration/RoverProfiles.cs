@@ -4,6 +4,8 @@
 // Original License: GNU General Public License v3.0
 // Profile data ported for Woju MOD Fixer. Preserve this notice when redistributing.
 
+using WuWa_MOD_WojuFixer.Core.RoverFix.ShapeKey;
+
 namespace WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 
 public enum RoverProfileId
