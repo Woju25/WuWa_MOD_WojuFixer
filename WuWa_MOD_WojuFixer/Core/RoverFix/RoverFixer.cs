@@ -50,10 +50,12 @@ public static class RoverFixer
         if(request.ExpressionRemap.Count>0)channelMap=ShapeKeyExpressionRemapper.Apply(channelMap,request.ExpressionRemap,request.PositionBuffer,request.CustomChannelIds).ToDictionary(x=>x.Key,x=>x.Value);
         var partition=ShapeKeyPartition.Extract(request.IndexBuffer,request.TexcoordBuffer,request.DrawRanges,request.Profile);
         var candidates=channelMap.Values.SelectMany(c=>c.Vertices).Select(v=>v.VertexId).Distinct().ToArray();
-        if(request.TransplantChannels.Count>0)
+        var transplantChannels=request.TransplantChannels.Count>0?request.TransplantChannels:request.Profile.TransplantChannels;
+        var forceChannels=request.ForceTransplantChannels.Count>0?request.ForceTransplantChannels:request.Profile.ForceTransplantChannels;
+        if(transplantChannels.Count>0)
         {
-            var incoming=ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,request.TransplantChannels,request.Profile.TransplantTolerance,partition);
-            foreach(var item in incoming){var force=request.ForceTransplantChannels.Contains(item.Channel);if(!channelMap.TryGetValue(item.Channel,out var existing)||ShapeKeyTransplant.ShouldReplaceChannel(existing,item,force)){var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};for(int i=0;i<item.VertexIds.Length;i++)replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],item.Values.AsSpan(i*6,12).ToArray()));channelMap[item.Channel]=replacement;log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}).");}}
+            var incoming=ShapeKeyTransplant.Transplant(asset,request.PositionBuffer,candidates,transplantChannels,request.Profile.TransplantTolerance,partition);
+            foreach(var item in incoming){var force=forceChannels.Contains(item.Channel);if(!channelMap.TryGetValue(item.Channel,out var existing)||ShapeKeyTransplant.ShouldReplaceChannel(existing,item,force)){var replacement=new ShapeKeyChannelData{ChannelIndex=item.Channel};for(int i=0;i<item.VertexIds.Length;i++){var payload=new byte[12];Buffer.BlockCopy(item.Values,i*6*2,payload,0,12);replacement.Vertices.Add(new ShapeKeyVertexPayload(item.VertexIds[i],payload));}channelMap[item.Channel]=replacement;log.Add($"Transplanted ShapeKey channel {item.Channel} ({item.Matched}/{item.ReferenceLength}).");}}
         }
         var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,batches.Count,request.Profile.OffsetStride);
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
