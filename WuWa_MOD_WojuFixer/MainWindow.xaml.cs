@@ -1108,6 +1108,10 @@ namespace WuWa_MOD_WojuFixer
                 {
                     var rover = RoverFixFolderProcessor.Apply(folder, Log);
                     Log($"Rover Fix scan summary — INI scanned: {rover.IniScanned}, detected: {rover.RoverDetected}, fixed: {rover.Fixed}, skipped: {rover.Skipped}, failed: {rover.Failed}.");
+                    if (rover.Failed > 0)
+                    {
+                        throw new InvalidOperationException("Rover Fix failed. General hash replacement was stopped to prevent partial modification of this mod. Check the Rover ERROR log and restore the original mod before retrying.");
+                    }
                 });
 
                 // STEP 2: General hash replacement. Rover-specific component hash
