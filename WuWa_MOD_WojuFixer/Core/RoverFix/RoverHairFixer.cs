@@ -115,11 +115,18 @@ public static class RoverHairFixer
 
         string body=string.Join(Environment.NewLine,output);
         string newSection="["+options.TargetSection+"]"+Environment.NewLine+body;
-        if(merge&&!Regex.IsMatch(ini,@"\$merge_status_id_6\s*=",RegexOptions.IgnoreCase))
+        if (merge)
         {
-            int constants=sections.FindIndex(s=>Header(s).Equals("Constants",StringComparison.OrdinalIgnoreCase));
-            if(constants>=0)sections[constants]+="\n$merge_status_id_6 = 0";
-            else sections.Insert(0,"[Constants]\n$merge_status_id_6 = 0");
+            int constants = sections.FindIndex(s => Header(s).Equals("Constants", StringComparison.OrdinalIgnoreCase));
+            if (constants >= 0)
+            {
+                if (!Regex.IsMatch(sections[constants], @"(?im)^\s*global\s+\$merge_status_id_6\s*="))
+                    sections[constants] += Environment.NewLine + "global $merge_status_id_6 = 0";
+            }
+            else
+            {
+                sections.Insert(0, "[Constants]" + Environment.NewLine + "global $merge_status_id_6 = 0");
+            }
         }
         int insertAt=sections.FindLastIndex(s=>Regex.IsMatch(Header(s),@"TextureOverrideComponent\d+",RegexOptions.IgnoreCase));
         sections.Insert(insertAt>=0?insertAt+1:sections.Count,newSection);
