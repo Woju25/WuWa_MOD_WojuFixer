@@ -35,6 +35,14 @@ public sealed record RoverFixResult(byte[] OffsetBuffer,byte[] VertexIdBuffer,by
 /// <summary>In-memory Rover ShapeKey pipeline. Callers own backup and atomic file writes.</summary>
 public static class RoverFixer
 {
+    private static ShapeKeyChannelData CloneChannel(ShapeKeyChannelData source, int channelId)
+    {
+        var clone = new ShapeKeyChannelData { ChannelIndex = channelId };
+        foreach (var vertex in source.Vertices)
+            clone.Vertices.Add(new ShapeKeyVertexPayload(vertex.VertexId, vertex.Displacement.ToArray()));
+        return clone;
+    }
+
     private static int HealModernFacialChannels(
         Dictionary<int, ShapeKeyChannelData> slots,
         SurfaceTransfer surface,
@@ -171,6 +179,11 @@ public static class RoverFixer
         foreach(var batch in batches)foreach(var ch in batch.Channels)channelMap[ch.ChannelIndex]=ch;
         channelMap=LegacyShapeKeyNormalizer.RelocateLegacyChestChannels(channelMap,request.PositionBuffer).ToDictionary(x=>x.Key,x=>x.Value);
         LegacyShapeKeyNormalizer.NormalizeHorizontalGaze(channelMap);
+        // Keep the extracted legacy source channels intact: Moonholder derives
+        // mouth-side evidence from original channel 22 before remapping it to 44.
+        var extractedLegacyChannels = channelMap.ToDictionary(
+            pair => pair.Key,
+            pair => CloneChannel(pair.Value, pair.Key));
         // Moonholder applies expression remapping to legacy layouts only.
         // Modern multi-batch layouts already carry authoritative channel placement.
         if(layout==ShapeKeyBufferLayout.Legacy && request.ExpressionRemap.Count>0)
@@ -179,21 +192,69 @@ public static class RoverFixer
             log.Add($"Applied legacy expression remapping; highest channel: {channelMap.Keys.DefaultIfEmpty(0).Max()}.");
         }
         var partition=ShapeKeyPartition.Extract(request.IndexBuffer,request.TexcoordBuffer,request.DrawRanges,request.Profile);
-        // Moonholder's legacy reference path uses channel 44 as authored mouth-motion
-        // evidence to disambiguate coincident upper/lower inner-lip vertices.
-        if(partition is not null && channelMap.TryGetValue(44, out var mouthChannel) && request.Profile.OffsetStride == 12)
+        // Moonholder derives AA mouth evidence from the pre-remap source channel 22
+        // when the expression table maps 22 -> 44. If unavailable, its older fallback
+        // uses channel 44 only when source channel 86 exists.
+        if (partition is not null && request.Profile.OffsetStride == 12)
         {
-            var mouthIds = mouthChannel.Vertices.SelectMany(v => BitConverter.GetBytes(v.VertexId)).ToArray();
-            var mouthValues = mouthChannel.Vertices.SelectMany(v => v.Displacement).ToArray();
-            partition = partition.WithMouthMotion(mouthIds, mouthValues);
+            bool hasAaRemap = request.ExpressionRemap.TryGetValue(22, out var aaTargets) &&
+                aaTargets.Any(t => t.TargetChannel == 44);
+            ShapeKeyChannelData? mouthChannel = hasAaRemap
+                ? extractedLegacyChannels.GetValueOrDefault(22)
+                : null;
+            if (mouthChannel is null && extractedLegacyChannels.ContainsKey(86))
+                mouthChannel = extractedLegacyChannels.GetValueOrDefault(44);
+            if (mouthChannel is not null)
+            {
+                var mouthIds = mouthChannel.Vertices.SelectMany(v => BitConverter.GetBytes(v.VertexId)).ToArray();
+                var mouthValues = mouthChannel.Vertices.SelectMany(v => v.Displacement).ToArray();
+                partition = partition.WithMouthMotion(mouthIds, mouthValues);
+            }
         }
         var candidates=channelMap.Values.SelectMany(c=>c.Vertices).Select(v=>v.VertexId).Distinct().ToArray();
+        // Moonholder's legacy conversion repairs the complete official face/eye
+        // surface before any per-channel transplant or substitute pass. A successful
+        // surface repair is authoritative for ALL reference facial channels, not only
+        // the configured transplant subset. Preserve mod-authored vertices outside
+        // the mapped face/eye surface exactly as the Rust rebuilder does.
+        bool legacySurfaceRepaired = false;
+        if (layout == ShapeKeyBufferLayout.Legacy && partition is not null && request.Profile.OffsetStride == 12)
+        {
+            var legacySurface = ShapeKeyTransplant.TransferLegacySurface(
+                asset, request.PositionBuffer, partition,
+                request.Profile.FaceComponent, request.Profile.EyeComponent);
+            if (legacySurface is not null)
+            {
+                var mappedSurfaceVertices = legacySurface.Vertices.ToHashSet();
+                foreach (var referenceChannel in legacySurface.Channels)
+                {
+                    if (request.CustomChannelIds.Contains(referenceChannel.Channel))
+                        continue;
+                    var replacement = new ShapeKeyChannelData { ChannelIndex = referenceChannel.Channel };
+                    if (channelMap.TryGetValue(referenceChannel.Channel, out var oldChannel))
+                        foreach (var vertex in oldChannel.Vertices)
+                            if (!mappedSurfaceVertices.Contains(vertex.VertexId))
+                                replacement.Vertices.Add(new ShapeKeyVertexPayload(vertex.VertexId, vertex.Displacement.ToArray()));
+
+                    for (int i = 0; i < referenceChannel.VertexIds.Length; i++)
+                    {
+                        var payload = new byte[12];
+                        Buffer.BlockCopy(referenceChannel.Values, i * 12, payload, 0, 12);
+                        replacement.Vertices.Add(new ShapeKeyVertexPayload(referenceChannel.VertexIds[i], payload));
+                    }
+                    channelMap[referenceChannel.Channel] = replacement;
+                }
+                legacySurfaceRepaired = true;
+                log.Add($"Legacy facial surface repair: refreshed {legacySurface.Channels.Count} reference channels across {legacySurface.Vertices.Count} mapped face/eye vertices.");
+            }
+        }
+
         var configuredChannels=request.TransplantChannels.Count>0?request.TransplantChannels:request.Profile.TransplantChannels;
         var forceChannels=request.ForceTransplantChannels.Count>0?request.ForceTransplantChannels:request.Profile.ForceTransplantChannels;
         var legacyForce=request.Profile.LegacyForceTransplantChannels;
         var activeForce=layout==ShapeKeyBufferLayout.Legacy&&legacyForce.Count>0?legacyForce:forceChannels;
         var transplantChannels=configuredChannels.Concat(activeForce).Distinct().ToArray();
-        if(transplantChannels.Length>0)
+        if(transplantChannels.Length>0 && !legacySurfaceRepaired)
         {
             // Match Moonholder reference_channels(): for UV-aware Rover assets,
             // transfer the entire neutral face/eye surface once and sample every
