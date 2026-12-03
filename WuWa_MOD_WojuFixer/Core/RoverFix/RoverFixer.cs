@@ -51,11 +51,9 @@ public static class RoverFixer
         foreach (var reference in surface.Channels)
         {
             int ch = reference.Channel;
-            if (customChannels.Contains(ch) || !slots.TryGetValue(ch, out var slot))
-            {
-                if (customChannels.Contains(ch)) continue;
-            }
-            if (!slots.TryGetValue(ch, out slot))
+            if (customChannels.Contains(ch)) continue;
+            slots.TryGetValue(ch, out var slot);
+            if (slot is null)
             {
                 if (reference.VertexIds.Length > 0 && (secondaryMorphs.Contains(ch) || !mouthAnchors.Contains(ch)))
                     missingStubs.Add(ch);
