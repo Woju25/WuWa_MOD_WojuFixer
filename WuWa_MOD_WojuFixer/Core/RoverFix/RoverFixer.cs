@@ -39,7 +39,9 @@ public static class RoverFixer
         ArgumentNullException.ThrowIfNull(request);var log=new List<string>();
         var layout=ShapeKeyBufferCodec.DetectLayout(request.OffsetBuffer);
         if(layout==ShapeKeyBufferLayout.Malformed)throw new InvalidDataException("Unsupported or malformed ShapeKeyOffset layout.");
-        if(layout!=ShapeKeyBufferLayout.Modern)throw new NotSupportedException("Legacy flat ShapeKeyOffset layouts must be normalized before RoverFixer can rebuild them.");
+        // A single 512-byte batch is the source tool's legacy batch layout, not a flat offset table.
+        // It is still parseable and must be rebuilt into the same 128-slot batch structure.
+        if(layout==ShapeKeyBufferLayout.Legacy)log.Add("Detected single-batch legacy ShapeKey layout; rebuilding its 127 channels.");
         var asset=SkRefParser.Parse(request.ReferenceAssetBytes);
         if(asset.RigKind!=RoverRigKind.Unspecified&&asset.RigKind!=request.Profile.RigKind)throw new InvalidDataException("Reference asset rig does not match the selected Rover profile.");
         var batches=ShapeKeyBufferCodec.ReadBatches(request.OffsetBuffer,request.VertexIdBuffer,request.VertexOffsetBuffer,request.Profile.OffsetStride);
