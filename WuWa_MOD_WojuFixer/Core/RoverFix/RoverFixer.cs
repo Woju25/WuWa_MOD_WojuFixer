@@ -35,6 +35,129 @@ public sealed record RoverFixResult(byte[] OffsetBuffer,byte[] VertexIdBuffer,by
 /// <summary>In-memory Rover ShapeKey pipeline. Callers own backup and atomic file writes.</summary>
 public static class RoverFixer
 {
+    private static int HealModernFacialChannels(
+        Dictionary<int, ShapeKeyChannelData> slots,
+        SurfaceTransfer surface,
+        IReadOnlySet<int> customChannels,
+        List<string> log)
+    {
+        // These channels are weak/ambiguous anchors by design; the secondary
+        // morph set is used to recognize facial batches converted from old layouts.
+        int[] mouthAnchors = [44, 45, 48, 63, 75, 103, 104, 105, 106, 131, 132];
+        int[] secondaryMorphs = [22, 23, 87, 88, 103, 104, 105, 106, 110, 111, 113, 114, 115, 116, 126, 131, 132, 146];
+        var missingStubs = new HashSet<int>();
+        var incompatible = new HashSet<int>();
+
+        foreach (var reference in surface.Channels)
+        {
+            int ch = reference.Channel;
+            if (customChannels.Contains(ch) || !slots.TryGetValue(ch, out var slot))
+            {
+                if (customChannels.Contains(ch)) continue;
+            }
+            if (!slots.TryGetValue(ch, out slot))
+            {
+                if (reference.VertexIds.Length > 0 && (secondaryMorphs.Contains(ch) || !mouthAnchors.Contains(ch)))
+                    missingStubs.Add(ch);
+                continue;
+            }
+            if (slot.VertexCount == 0)
+            {
+                if (reference.VertexIds.Length > 0 && (secondaryMorphs.Contains(ch) || !mouthAnchors.Contains(ch)))
+                    missingStubs.Add(ch);
+                continue;
+            }
+
+            var actual = new Dictionary<uint, float[]>();
+            foreach (var vertex in slot.Vertices)
+            {
+                var bytes = vertex.Displacement;
+                if (bytes.Length < 6) continue;
+                actual[vertex.VertexId] = [
+                    (float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, 0)),
+                    (float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, 2)),
+                    (float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, 4))
+                ];
+            }
+            if (!actual.Values.Any(v => v.Any(x => Math.Abs(x) > 0.01f)))
+                continue;
+
+            var wanted = new Dictionary<uint, float[]>();
+            for (int i = 0; i < reference.VertexIds.Length; i++)
+            {
+                int o = i * 6;
+                if (o + 6 > reference.Values.Length) break;
+                wanted[reference.VertexIds[i]] = [
+                    (float)BitConverter.UInt16BitsToHalf(reference.Values[o]),
+                    (float)BitConverter.UInt16BitsToHalf(reference.Values[o + 1]),
+                    (float)BitConverter.UInt16BitsToHalf(reference.Values[o + 2])
+                ];
+            }
+
+            int active = 0, bad = 0;
+            IEnumerable<uint> checkIds = surface.UvUntrusted && surface.UvMatched.Count > 0
+                ? surface.Vertices.Where(surface.UvMatched.Contains)
+                : surface.Vertices;
+            foreach (uint id in checkIds)
+            {
+                actual.TryGetValue(id, out var a);
+                wanted.TryGetValue(id, out var b);
+                a ??= [0f, 0f, 0f];
+                b ??= [0f, 0f, 0f];
+                float amplitude = a.Concat(b).Sum(x => x * x);
+                float error = Enumerable.Range(0, 3).Sum(i => (a[i] - b[i]) * (a[i] - b[i]));
+                if (amplitude > 0.0001f)
+                {
+                    active++;
+                    if (error > 0.0025f && error > 0.04f * amplitude) bad++;
+                }
+            }
+            if (active > 0 && (float)bad / active > 0.15f)
+                incompatible.Add(ch);
+        }
+
+        if (surface.UvUntrusted && surface.UvCoverage < 0.50f)
+        {
+            log.Add($"Modern facial self-healing skipped: custom UV coverage {surface.UvCoverage:P1} is below 50%.");
+            return 0;
+        }
+        if (missingStubs.Count == 0 && incompatible.Count == 0)
+            return 0;
+
+        if (missingStubs.Count > 0)
+            log.Add($"Detected {missingStubs.Count} missing facial stub channel(s).");
+        if (incompatible.Count > 0)
+            log.Add($"Detected {incompatible.Count} divergent facial anchor channel(s): {string.Join(", ", incompatible.Order())}.");
+
+        var mapped = surface.Vertices.ToHashSet();
+        int refreshed = 0;
+        foreach (var reference in surface.Channels)
+        {
+            int ch = reference.Channel;
+            if (customChannels.Contains(ch)) continue;
+            if (incompatible.Count == 0 && !missingStubs.Contains(ch)) continue;
+
+            slots.TryGetValue(ch, out var old);
+            var replacement = new ShapeKeyChannelData { ChannelIndex = ch };
+            if (old is not null)
+                foreach (var vertex in old.Vertices)
+                    if (!mapped.Contains(vertex.VertexId))
+                        replacement.Vertices.Add(vertex);
+
+            for (int i = 0; i < reference.VertexIds.Length; i++)
+            {
+                int o = i * 12;
+                if (o + 12 > reference.Values.Length * 2) break;
+                var payload = new byte[12];
+                Buffer.BlockCopy(reference.Values, i * 12, payload, 0, 12);
+                replacement.Vertices.Add(new ShapeKeyVertexPayload(reference.VertexIds[i], payload));
+            }
+            slots[ch] = replacement;
+            refreshed++;
+        }
+        return refreshed;
+    }
+
     public static RoverFixResult Run(RoverFixRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);var log=new List<string>();
@@ -109,6 +232,25 @@ public static class RoverFixer
         // Legacy exports may map into channels above 126. Expand the output
         // batch count to hold the highest remapped/transplanted channel, matching
         // Moonholder's legacy rebuilder. Modern layouts retain their original batch count.
+        // Modern Rover exports already have the current batch layout, but older
+        // converters can leave facial expressions partially populated or mapped
+        // to the wrong face/eye vertices. Mirror Moonholder's heal_only pass:
+        // compare independent facial anchors, then refresh official surface
+        // channels only when missing stubs or a meaningful mismatch is detected.
+        if (layout == ShapeKeyBufferLayout.Modern && partition is not null)
+        {
+            var healMap = ShapeKeyTransplant.TransferLegacySurface(
+                asset, request.PositionBuffer, partition,
+                request.Profile.FaceComponent, request.Profile.EyeComponent);
+            if (healMap is not null)
+            {
+                var healed = HealModernFacialChannels(
+                    channelMap, healMap, request.CustomChannelIds, log);
+                if (healed > 0)
+                    log.Add($"Modern facial self-healing: refreshed {healed} channel(s) from the reference surface.");
+            }
+        }
+
         int outputBatchCount = layout==ShapeKeyBufferLayout.Legacy
             ? Math.Max(1, (channelMap.Keys.DefaultIfEmpty(0).Max() / ShapeKeyBatchData.ChannelSlotCount) + 1)
             : batches.Count;
