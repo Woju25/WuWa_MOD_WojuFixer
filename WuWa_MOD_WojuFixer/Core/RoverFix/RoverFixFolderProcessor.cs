@@ -108,6 +108,17 @@ public static class RoverFixFolderProcessor
                 log?.Invoke($"Rover resources resolved: Offset={Path.GetFileName(offsetPath)}, VertexId={Path.GetFileName(idPath)}, VertexOffset={Path.GetFileName(valuePath)}, Position={Path.GetFileName(positionPath)}, Index={Path.GetFileName(indexPath)}, TexCoord={Path.GetFileName(texcoordPath)}.");
                 log?.Invoke($"Rover reference asset: {profile.ReferenceAssetFile}.");
 
+                // Mirror Moonholder's pipeline order: mesh hash/index/VG metadata
+                // rules run before component ranges are collected for ShapeKey and VG work.
+                var meshPrepared = RoverHashIntegration.Apply(ini, profile);
+                string processingIni = meshPrepared.Text;
+                if (meshPrepared.Changed)
+                {
+                    log?.Invoke($"Rover mesh preparation: applied {meshPrepared.Changes.Count} INI migration(s) before ShapeKey processing.");
+                    foreach (var change in meshPrepared.Changes)
+                        log?.Invoke($"  {change}");
+                }
+
                 var request = new RoverFixRequest
                 {
                     Profile = profile,
@@ -119,10 +130,10 @@ public static class RoverFixFolderProcessor
                     IndexBuffer = File.ReadAllBytes(indexPath),
                     ColorBuffer = colorPath is not null ? File.ReadAllBytes(colorPath) : [],
                     VectorBuffer = vectorPath is not null ? File.ReadAllBytes(vectorPath) : [],
-                    DrawRanges = ParseDrawRanges(ini),
+                    DrawRanges = ParseDrawRanges(processingIni),
                     ReferenceAssetBytes = File.ReadAllBytes(assetPath),
                     ExpressionRemap = RoverExpressionMappings.Get(profile.Id),
-                    IniText = ini
+                    IniText = processingIni
                 };
 
                 log?.Invoke($"Rover input sizes: Offset={request.OffsetBuffer.Length}, VertexId={request.VertexIdBuffer.Length}, VertexOffset={request.VertexOffsetBuffer.Length}, Position={request.PositionBuffer.Length}, Index={request.IndexBuffer.Length}, TexCoord={request.TexcoordBuffer.Length} bytes.");
