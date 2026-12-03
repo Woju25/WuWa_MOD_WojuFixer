@@ -225,7 +225,7 @@ public static class RoverTextureRestorer
             int mode = TrailingZeroCount(bits);
             UInt128 mask = mode switch
             {
-                4 => ((bits >> 5) & 0x03) switch
+                4 => (int)((bits >> 5) & 0x03) switch
                 {
                     0 => (UInt128)0xFFF << 38,
                     1 => (UInt128)0x3FF << 8,
@@ -233,7 +233,7 @@ public static class RoverTextureRestorer
                     3 => (UInt128)0x3FF << 28,
                     _ => 0
                 },
-                5 => ((bits >> 6) & 0x03) switch
+                5 => (int)((bits >> 6) & 0x03) switch
                 {
                     0 => (UInt128)0xFFFF << 50,
                     1 => (UInt128)0x3FFF << 8,
