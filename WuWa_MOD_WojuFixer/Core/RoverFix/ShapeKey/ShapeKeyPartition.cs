@@ -5,6 +5,7 @@
 // C# port for Woju MOD Fixer. Preserve this notice when redistributing.
 
 using System.Buffers.Binary;
+using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 
 namespace WuWa_MOD_WojuFixer.Core.RoverFix.ShapeKey;
 
