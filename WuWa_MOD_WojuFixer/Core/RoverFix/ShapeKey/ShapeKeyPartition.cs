@@ -23,13 +23,14 @@ public static class ShapeKeyPartition
         ArgumentNullException.ThrowIfNull(drawRanges);
         ArgumentNullException.ThrowIfNull(profile);
         var ranges=drawRanges.ToDictionary(x=>x.ComponentId);
+        var indexBytes=indexBuffer.ToArray();
         List<uint> ReadComponent(uint component)
         {
             if(!ranges.TryGetValue((int)component,out var range)) return [];
             if(range.IndexCount<0||range.IndexOffset<0) return [];
             int start=checked(range.IndexOffset*4), length=checked(range.IndexCount*4);
-            if(start>indexBuffer.Length-length) return [];
-            return indexBuffer.Slice(start,length).ToArray().Chunk(4)
+            if(start>indexBytes.Length-length) return [];
+            return indexBytes.AsSpan(start,length).ToArray().Chunk(4)
                 .Where(x=>x.Length==4).Select(x=>BinaryPrimitives.ReadUInt32LittleEndian(x)).Distinct().Order().ToList();
         }
         var allFace=ReadComponent(profile.FaceComponent); var eyes=ReadComponent(profile.EyeComponent); var hair=ReadComponent(0);
