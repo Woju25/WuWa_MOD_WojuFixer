@@ -86,7 +86,7 @@ public static class SkRefParser
         if (bytes.Length >= 8 && bytes[..8].SequenceEqual(MagicV2Brotli))
         {
             using var input = new MemoryStream(bytes[8..].ToArray(), writable: false);
-            using var brotli = new BrotliStream(input, CompressionMode.Decompress);
+            using var brotli = new BrotliStream(input, CompressionMode.Decompress, leaveOpen: false);
             using var output = new MemoryStream();
             brotli.CopyTo(output);
             return ParseV2(output.ToArray());
