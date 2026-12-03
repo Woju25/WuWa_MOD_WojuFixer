@@ -1798,6 +1798,14 @@ namespace WuWa_MOD_WojuFixer
 
         private void Log(string message)
         {
+            // Log can be called by RoverFixFolderProcessor from a worker thread.
+            // WPF controls and FlowDocument objects must only be accessed by the UI thread.
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.Invoke(() => Log(message));
+                return;
+            }
+
             var paragraph = new System.Windows.Documents.Paragraph
             {
                 Margin = new System.Windows.Thickness(0)
