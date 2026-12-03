@@ -27,7 +27,7 @@ public static class RoverIniIntegration
         Set("$shapekey_vertex_offset_batch0","0");Set("$shapekey_vertex_count_batch0",batch0VertexCount.ToString(CultureInfo.InvariantCulture));Set("$shapekey_vertex_offset_batch1",batch0VertexCount.ToString(CultureInfo.InvariantCulture));Set("$shapekey_vertex_count_batch1",hasBatch1?batch1VertexCount.ToString(CultureInfo.InvariantCulture):"0");
         text=text[..start]+section+text[next..];
         return new(text,changes.Count>0||!string.Equals(ini,text,StringComparison.Ordinal),changes);
-        void Set(string key,string value){var m=Regex.Match(section,@"(?im)^\s*"+Regex.Escape(key)+@"\s*=\s*([^;\r\n]*)");if(m.Success){if(m.Groups[1].Value.Trim()!=value){section=section.Remove(m.Groups[1].Index-start,m.Groups[1].Length).Insert(m.Groups[1].Index-start,value);changes.Add(key);}}else{section+=Environment.NewLine+key+" = "+value;changes.Add(key);}}
+        void Set(string key,string value){var m=Regex.Match(section,@"(?im)^\s*"+Regex.Escape(key)+@"\s*=\s*([^;\r\n]*)");if(m.Success){if(m.Groups[1].Value.Trim()!=value){section=section.Remove(m.Groups[1].Index,m.Groups[1].Length).Insert(m.Groups[1].Index,value);changes.Add(key);}}else{section+=Environment.NewLine+key+" = "+value;changes.Add(key);}}
     }
     private static string ReplaceArrayValue(string text,int value,out bool changed)
     {
