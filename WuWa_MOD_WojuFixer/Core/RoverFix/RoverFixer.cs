@@ -4,6 +4,7 @@
 // Original License: GNU General Public License v3.0
 // C# port for Woju MOD Fixer. Preserve this notice when redistributing.
 
+using System.Text.RegularExpressions;
 using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 using WuWa_MOD_WojuFixer.Core.RoverFix.ShapeKey;
 
