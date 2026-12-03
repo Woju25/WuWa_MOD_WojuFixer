@@ -393,7 +393,7 @@ Rover (M), Qiuyuan, Xiangli Yao
                            Margin="0,0,12,0"/>
 
                 <TextBlock Foreground="#FFCF7EFF"
-                           Text="- Woju Fixer v3.8.1.1"/>
+                           Text="- Woju Fixer v3.8.2.0"/>
 
             </StackPanel>
 
