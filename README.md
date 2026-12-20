@@ -22,14 +22,13 @@ To avoid confusion, this tool has a few requirements:
 
 - This tool is intended for **WWMI character mods** (not everything).
 - The app modifies `mod.ini` files but **creates backups first**.
-- Might not work for fixing mods with custom mod.ini naming and/or custom textures
 
 ---
 
 ## 🚀 What it does
 - Fixes character mods made using **WWMI**
 - Simple “Browse → Run Fix” workflow
-- Optional **StableTextures** injection to help prevent texture glitches in open-world
+- **StableTextures** injection to help prevent texture glitches in open-world
 - Creates backups before applying changes
 
 ---
@@ -38,7 +37,7 @@ To avoid confusion, this tool has a few requirements:
 For visual learner, watch my video instead --> [🔴Tutorial Video](https://youtu.be/9dBnp0R2Osk?si=af3rfzi8nlwWlrP5)
 1. Open the app
 2. Select your mod folder (the folder that contains the `mod.ini`)
-3. (Optional) Enable **StableTextures Fix** if you need it
+3. Enable **StableTextures Fix** to fix mod textures in open world
 4. Click **Run Fix**
 5. Wait a bit
 6. Done
@@ -52,32 +51,9 @@ Read in [releases](https://github.com/Woju25/WuWa_MOD_WojuFixer/releases/tag/v3.
 
 ---
 
-## ⚠️ Before you ask
-- ❌ This doesn’t magically fix *everything*
-- ❌ It won’t support future patches instantly
-- ⚠️ Currently focused on **character mods** (weapons/other assets may need future updates)
-- ⚠️ If a mod is very old / heavily edited, it may still need manual fixing
-- ⚠️ This app is intended only for temporary textures fix, when you zoomed-out the camera too far, mod will still disappear (need to wait for XXMI update)
----
-
-## 💡 Why I made this
-Because the community needs it.
-
----
-
-## ❤️ Credits
-Made by **Woju**
-
----
-
 ## ⭐ If this helped you
 - Support my YouTube channel: https://www.youtube.com/@woju25
 - Star the repo
-
----
-
-## ⚠️ Disclaimer
-This tool is meant as a temporary fix until XXMI devs release an update to fix the LOD issue.
 
 ---
 
