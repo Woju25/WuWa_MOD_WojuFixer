@@ -43,12 +43,12 @@ public static class RoverTextureRestorer
         ArgumentException.ThrowIfNullOrWhiteSpace(baseDirectory);
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (profile.Id != RoverProfileId.RoverMale)
-            return new Result(ini, false, []);
-
         string text = ini;
         var changes = new List<string>();
 
+        // RoverMale legacy materialmap adaptation is profile-specific.
+        if (profile.Id == RoverProfileId.RoverMale)
+        {
         // Moonholder v3.5 RoverMale: Component 2 lightmap -> generated R8 materialmap.
         bool hasSourceLightmap = Regex.IsMatch(text, @"(?im)^\s*hash\s*=\s*(?:21993deb|5422dac8)\s*(?:;.*)?$");
         const string materialHash = "faf5e483";
@@ -118,6 +118,8 @@ public static class RoverTextureRestorer
                     }
                 }
             }
+        }
+
         }
 
         if (profile.HairTextureTriggerHashes.Count > 0)
