@@ -79,7 +79,7 @@ public static class RoverProfiles
                     Map(["5c3a5000"], "38840111"),
                     Map(["0e54d7d2"], "a93b8d36")
                 ],
-                null, null),
+                null, null, new HashSet<string>(StringComparer.OrdinalIgnoreCase)),
 
             [RoverProfileId.RoverFemale] = new(
                 RoverProfileId.RoverFemale, "RoverFemale", "RoverFemale.skref",
@@ -103,7 +103,7 @@ public static class RoverProfiles
                     Map(["82ed6a64"], "55089a35"),
                     Map(["02ff8fd2"], "c2dc3697")
                 ],
-                "2742", null)
+                "2742", null, new HashSet<string>(StringComparer.OrdinalIgnoreCase))
         };
 
     public static bool TryGet(RoverProfileId id, out RoverProfileDefinition profile) =>
