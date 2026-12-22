@@ -132,7 +132,7 @@ public static class RoverFixFolderProcessor
                     processingIni = Regex.Replace(
                         processingIni,
                         @"(?ims)(\\[Resource[^\\]]*BlendBuffer[^\\]]*\\]\\s*\\r?\\n(?:(?!\\r?\\n\\s*\\[).)*?^\\s*stride\\s*=\\s*)8(\\s*(?:;.*)?$)",
-                        "$116$2");
+                        "${1}16${2}");
                 }
                 if (meshPrepared.Changed)
                 {
