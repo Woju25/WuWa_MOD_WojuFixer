@@ -33,21 +33,13 @@ public static class RoverHairFixer
     /// </summary>
     public static bool HasHairSplitTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
     {
-        if (profile.HairProfile is not { } hair)
+        if (profile.HairProfile is not { } hair || hair.TriggerHashes.Count == 0)
             return false;
 
         var candidates = new HashSet<string>(
             hashes.Where(h => !string.IsNullOrWhiteSpace(h)),
             StringComparer.OrdinalIgnoreCase);
-        if (hair.TriggerHashes.Overlaps(candidates))
-            return true;
-
-        foreach (var rule in profile.MainHashReplacements)
-        {
-            if (candidates.Contains(rule.NewHash) || rule.OldHashes.Any(candidates.Contains))
-                return true;
-        }
-        return false;
+        return hair.TriggerHashes.Overlaps(candidates);
     }
 
     public static bool HasHairTextureTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
