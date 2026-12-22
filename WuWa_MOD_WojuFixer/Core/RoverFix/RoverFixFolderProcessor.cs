@@ -147,6 +147,25 @@ public static class RoverFixFolderProcessor
                     log?.Invoke($"Rover VG mapping completed: {vgChanges:N0} binary index value(s) updated.");
                 bool preprocessingChanged = texturePrepared.Changed || meshPrepared.Changed || vgChanges > 0;
 
+                // Moonholder HairFixer: only profiles with their own configured split
+                // options may create the dedicated hair component. Female Academy is
+                // intentionally independent and has no inherited Male/Female split.
+                if (RoverHairFixer.GetDefaultOptions(profile) is { } hairOptions &&
+                    RoverHairFixer.HasHairSplitTrigger(profile, GetComponentHashes(textureIni)))
+                {
+                    var hairSplit = RoverHairFixer.SplitComponent0(processingIni, hairOptions);
+                    if (hairSplit.Changed)
+                    {
+                        processingIni = hairSplit.UpdatedIni;
+                        preprocessingChanged = true;
+                        log?.Invoke($"Rover hair component split applied for {profile.CharacterName}.");
+                    }
+                    else if (!string.IsNullOrWhiteSpace(hairSplit.Reason))
+                    {
+                        log?.Invoke($"Rover hair split skipped: {hairSplit.Reason}");
+                    }
+                }
+
                 var request = new RoverFixRequest
                 {
                     Profile = profile,
