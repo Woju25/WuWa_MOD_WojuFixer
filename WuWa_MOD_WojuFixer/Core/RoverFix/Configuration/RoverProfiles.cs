@@ -42,7 +42,7 @@ public sealed record RoverProfileDefinition(
     IReadOnlySet<int> LegacyForceTransplantChannels,
     IReadOnlyList<RoverHashReplacement> MainHashReplacements,
     string? ShapeKeyChecksum,
-    RoverHairProfile? HairProfile);
+    RoverHairProfile? HairProfile,\n    IReadOnlySet<string> HairTextureTriggerHashes);
 
 /// <summary>
 /// Four independent Rover profiles sourced from Moonholder v3.8.0 config.yml.
@@ -65,7 +65,7 @@ public static class RoverProfiles
                     Map(["a4be44e5","6e2f48ba","89e3b104","49c00841"], "e7fdfccc")
                 ],
                 "1718",
-                new RoverHairProfile(Set("b4855e43","7de9f13a"), "144738", "32112", 139, 24)),
+                new RoverHairProfile(Set("b4855e43","7de9f13a"), "144738", "32112", 139, 24),\n                Set("b4855e43","7de9f13a")),
 
             [RoverProfileId.MRoverSkin1] = new(
                 RoverProfileId.MRoverSkin1, "MRoverSkin1", "MRoverSkin1.skref",
