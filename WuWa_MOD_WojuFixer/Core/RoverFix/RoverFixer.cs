@@ -364,7 +364,8 @@ public static class RoverFixer
 
         var hashUpdate=RoverHashIntegration.Apply(request.IniText,request.Profile);
         if(hashUpdate.Changed)log.AddRange(hashUpdate.Changes.Select(x=>$"Mesh hash: {x}."));
-        var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,outputBatchCount>1);
+        var batchMetadata = RoverBatchMetadataRegistry.Get(request.Profile.Id, request.IniText);
+        var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,outputBatchCount>1,batchMetadata);
         string iniText=ini.Text;
         if(ini.Changed)log.AddRange(ini.Changes);
         var componentHashes=Regex.Matches(request.IniText,@"(?im)^\s*hash\s*=\s*([0-9a-f]{8})")
