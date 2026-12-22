@@ -151,7 +151,7 @@ public static class RoverFixFolderProcessor
                 // options may create the dedicated hair component. Female Academy is
                 // intentionally independent and has no inherited Male/Female split.
                 if (RoverHairFixer.GetDefaultOptions(profile) is { } hairOptions &&
-                    RoverHairFixer.HasHairSplitTrigger(profile, GetComponentHashes(textureIni)))
+                    RoverHairFixer.HasHairSplitTrigger(profile, GetAllHashes(textureIni)))
                 {
                     var hairSplit = RoverHairFixer.SplitComponent0(processingIni, hairOptions);
                     if (hairSplit.Changed)
@@ -239,6 +239,10 @@ public static class RoverFixFolderProcessor
 
         return new Summary(scanned, detected, fixedCount, skipped, failed);
     }
+
+    private static HashSet<string> GetAllHashes(string ini) =>
+        Hash.Matches(ini).Select(match => match.Groups["hash"].Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static HashSet<string> GetComponentHashes(string ini)
     {
