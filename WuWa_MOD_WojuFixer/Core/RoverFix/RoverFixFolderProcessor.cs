@@ -121,6 +121,19 @@ public static class RoverFixFolderProcessor
 
                 var meshPrepared = RoverHashIntegration.Apply(textureIni, profile);
                 string processingIni = meshPrepared.Text;
+
+                // Moonholder StrideFixer: expand legacy 8-byte Blend.buf records
+                // only for the exact configured Rover profile/hash triggers.
+                var strideResult = RoverStrideFixer.Apply(baseDir, processingIni, profile, log);
+                if (strideResult.Changed)
+                {
+                    log?.Invoke($"Rover stride migration: {strideResult.BuffersExpanded} buffer(s), {strideResult.RecordsExpanded:N0} record(s).");
+                    // Keep INI resource stride declarations in sync with expanded binary records.
+                    processingIni = Regex.Replace(
+                        processingIni,
+                        @"(?ims)(\\[Resource[^\\]]*BlendBuffer[^\\]]*\\]\\s*\\r?\\n(?:(?!\\r?\\n\\s*\\[).)*?^\\s*stride\\s*=\\s*)8(\\s*(?:;.*)?$)",
+                        "$116$2");
+                }
                 if (meshPrepared.Changed)
                 {
                     log?.Invoke($"Rover mesh preparation: applied {meshPrepared.Changes.Count} INI migration(s) before ShapeKey processing.");
