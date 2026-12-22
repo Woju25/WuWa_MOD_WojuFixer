@@ -124,7 +124,7 @@ public static class RoverFixFolderProcessor
 
                 // Moonholder StrideFixer: expand legacy 8-byte Blend.buf records
                 // only for the exact configured Rover profile/hash triggers.
-                var strideResult = RoverStrideFixer.Apply(baseDir, processingIni, profile, log);
+                var strideResult = RoverStrideFixer.Apply(baseDir, textureIni, profile, log);
                 if (strideResult.Changed)
                 {
                     log?.Invoke($"Rover stride migration: {strideResult.BuffersExpanded} buffer(s), {strideResult.RecordsExpanded:N0} record(s).");
@@ -142,7 +142,7 @@ public static class RoverFixFolderProcessor
                 }
 
                 // Moonholder v3.5 runs VertexRemapFixer before ShapeKey repair.
-                int vgChanges = RoverLegacyVertexGroupMapper.Apply(baseDir, processingIni, profile, log);
+                int vgChanges = RoverLegacyVertexGroupMapper.Apply(baseDir, textureIni, profile, log);
                 if (vgChanges > 0)
                     log?.Invoke($"Rover VG mapping completed: {vgChanges:N0} binary index value(s) updated.");
                 bool preprocessingChanged = texturePrepared.Changed || meshPrepared.Changed || vgChanges > 0;
