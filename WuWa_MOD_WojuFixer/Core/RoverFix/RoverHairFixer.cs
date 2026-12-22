@@ -39,7 +39,13 @@ public static class RoverHairFixer
         var candidates = new HashSet<string>(
             hashes.Where(h => !string.IsNullOrWhiteSpace(h)),
             StringComparer.OrdinalIgnoreCase);
-        return hair.TriggerHashes.Overlaps(candidates);
+        if (hair.TriggerHashes.Overlaps(candidates))
+            return true;
+
+        // Moonholder splits the old Male mesh even when the mod has no custom
+        // hair diffuse texture; its main mesh hashes are also valid split triggers.
+        return profile.MainHashReplacements.Any(rule =>
+            candidates.Contains(rule.NewHash) || rule.OldHashes.Any(candidates.Contains));
     }
 
     public static bool HasHairTextureTrigger(RoverProfileDefinition profile, IEnumerable<string> hashes)
