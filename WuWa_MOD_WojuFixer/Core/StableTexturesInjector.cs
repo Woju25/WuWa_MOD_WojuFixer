@@ -916,53 +916,53 @@ namespace WuWa_MOD_WojuFixer.Core
         }
         private static Dictionary<string, string> BuildHashToResourceTextureMapFromTextureOverrideHash(List<string> lines)
         {
-            // Parse:
-            // [TextureOverrideTextureN]
-            // hash = XXXXXXXX
-            // ...
-            // (optional) this = ResourceTextureK
-            //
-            // map XXXXXXXX -> ResourceTextureK if "this =" exists, otherwise -> ResourceTextureN.
+            // Hash is the primary identifier. Section names are deliberately unrestricted:
+            // [TextureOverrideTexture0], [TextureOverride_Replace_HASH], [TexthisForYou], etc.
+            // For each section containing a hash, resolve the resource from its "this =" value.
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             for (int i = 0; i < lines.Count; i++)
             {
-                var line = lines[i].Trim();
-                if (!IsSectionHeader(line, out var sectionName))
+                if (!IsSectionHeader(lines[i].Trim(), out var sectionName))
                     continue;
-
-                if (!sectionName.StartsWith("TextureOverrideTexture", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var suffix = sectionName.Substring("TextureOverrideTexture".Length); // N
-                var inferredResName = "ResourceTexture" + suffix;
 
                 int end = FindSectionEnd(lines, i);
-
                 string? foundHash = null;
                 string? foundThis = null;
 
                 for (int j = i + 1; j < end; j++)
                 {
-                    var t = lines[j].Trim();
-
-                    if (foundHash == null && t.StartsWith("hash = ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        foundHash = t.Substring("hash = ".Length).Trim();
+                    string t = lines[j].Trim();
+                    if (t.StartsWith(';') || t.StartsWith('#'))
                         continue;
+
+                    int equals = t.IndexOf('=');
+                    if (equals <= 0)
+                        continue;
+
+                    string key = t[..equals].Trim();
+                    string value = t[(equals + 1)..].Split(';', 2)[0].Trim().Trim('"');
+
+                    if (foundHash is null &&
+                        key.Equals("hash", StringComparison.OrdinalIgnoreCase) &&
+                        value.Length == 8)
+                    {
+                        foundHash = value;
                     }
-
-                    // Accept "this =" anywhere in the section (even inside if blocks)
-                    if (foundThis == null && t.StartsWith("this = ", StringComparison.OrdinalIgnoreCase))
+                    else if (foundThis is null &&
+                             key.Equals("this", StringComparison.OrdinalIgnoreCase) &&
+                             !string.IsNullOrWhiteSpace(value))
                     {
-                        foundThis = t.Substring("this = ".Length).Trim();
-                        continue;
+                        foundThis = value;
                     }
                 }
 
                 if (!string.IsNullOrWhiteSpace(foundHash))
                 {
-                    map[foundHash!] = !string.IsNullOrWhiteSpace(foundThis) ? foundThis! : inferredResName;
+                    // A hash-only section is not a usable resource mapping. Never guess
+                    // a ResourceTexture name from the override section's arbitrary name.
+                    if (!string.IsNullOrWhiteSpace(foundThis))
+                        map[foundHash] = foundThis;
                 }
 
                 i = end - 1;
