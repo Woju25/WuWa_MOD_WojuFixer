@@ -47,13 +47,23 @@ namespace WuWa_MOD_WojuFixer
 
             Log("Ready (Woju).");
 
-            // Load unique hashes from Assets JSON/hashes.json at startup
+            // Normalize external resource layout before loading databases.
             try
             {
-                var assetsJsonPath = Path.Combine(AppContext.BaseDirectory, "Assets JSON");
+                ResourceAssetsLayout.Ensure(AppContext.BaseDirectory, Log);
+            }
+            catch (Exception ex)
+            {
+                Log($"Warning: Resource folder migration needs attention: {ex.Message}");
+            }
+
+            // Load unique hashes from Assets/hashes.json at startup
+            try
+            {
+                var assetsJsonPath = Path.Combine(AppContext.BaseDirectory, "Assets");
                 var hashesPath = Path.Combine(assetsJsonPath, "hashes.json");
                 _uniqueHashToCharacter = CharacterDetector.LoadUniqueHashesFromJson(hashesPath);
-                Log($"Loaded {_uniqueHashToCharacter.Count} unique character hashes from Assets JSON/hashes.json");
+                Log($"Loaded {_uniqueHashToCharacter.Count} unique character hashes from Assets/hashes.json");
             }
             catch (Exception ex)
             {
@@ -962,6 +972,8 @@ namespace WuWa_MOD_WojuFixer
 
             try
             {
+                ResourceAssetsLayout.Ensure(AppContext.BaseDirectory, Log);
+
                 var folder = FolderTextBox.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
                 {
@@ -1252,7 +1264,7 @@ namespace WuWa_MOD_WojuFixer
         }
         private async Task RunHashReplacement(string folder)
         {
-            var hashesPath = Path.Combine(AppContext.BaseDirectory, "Assets JSON", "hashes.json");
+            var hashesPath = Path.Combine(AppContext.BaseDirectory, "Assets", "hashes.json");
             Log($"Loading hashes: {hashesPath}");
 
             var globalReplacements = HashMappingLoader.LoadReplacementsFromJson(hashesPath);
@@ -1332,7 +1344,7 @@ namespace WuWa_MOD_WojuFixer
 
         private async Task RunStableTexturesInjection(string folder)
         {
-            var stableHashesPath = Path.Combine(AppContext.BaseDirectory, "Assets JSON", "StableHashes.json");
+            var stableHashesPath = Path.Combine(AppContext.BaseDirectory, "Assets", "StableHashes.json");
             Log($"Loading StableHashes: {stableHashesPath}");
 
             var stable = StableHashesLoader.Load(stableHashesPath);
@@ -1432,7 +1444,7 @@ namespace WuWa_MOD_WojuFixer
         }
         private async Task RunHighLodInjection(string folder)
         {
-            var highLodHashesPath = Path.Combine(AppContext.BaseDirectory, "Assets JSON", "HighLodHashes.json");
+            var highLodHashesPath = Path.Combine(AppContext.BaseDirectory, "Assets", "HighLodHashes.json");
             Log($"Loading HighLodHashes: {highLodHashesPath}");
 
             var highLodHashes = HighLodHashesLoader.Load(highLodHashesPath);
