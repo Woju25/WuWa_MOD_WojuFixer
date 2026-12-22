@@ -220,6 +220,7 @@ public static class RoverFixer
         // the configured transplant subset. Preserve mod-authored vertices outside
         // the mapped face/eye surface exactly as the Rust rebuilder does.
         bool legacySurfaceRepaired = false;
+        SurfaceTransfer? sharedSurface = null;
         if (layout == ShapeKeyBufferLayout.Legacy && partition is not null && request.Profile.OffsetStride == 12)
         {
             var legacySurface = ShapeKeyTransplant.TransferLegacySurface(
@@ -227,6 +228,7 @@ public static class RoverFixer
                 request.Profile.FaceComponent, request.Profile.EyeComponent);
             if (legacySurface is not null)
             {
+                sharedSurface = legacySurface;
                 var mappedSurfaceVertices = legacySurface.Vertices.ToHashSet();
                 foreach (var referenceChannel in legacySurface.Channels)
                 {
@@ -305,6 +307,7 @@ public static class RoverFixer
                 request.Profile.FaceComponent, request.Profile.EyeComponent);
             if (healMap is not null)
             {
+                sharedSurface ??= healMap;
                 var healed = HealModernFacialChannels(
                     channelMap, healMap, request.CustomChannelIds, log);
                 if (healed > 0)
@@ -317,10 +320,48 @@ public static class RoverFixer
             : batches.Count;
         log.Add($"ShapeKey layout: {layout}; input batches: {batches.Count}; output batches: {outputBatchCount}; channels: {channelMap.Count}.");
         var rebuilt=ShapeKeyBufferBuilder.Build(channelMap,outputBatchCount,request.Profile.OffsetStride);
-        // Keep the Rover conversion path faithful to Moonholder v3.8.0:
-        // repair_surface only rebuilds ShapeKey channels. It does not rewrite
-        // Position.buf, Color.buf, or Vector.buf after the surface transfer.
         byte[] positions=request.PositionBuffer.ToArray(),colors=request.ColorBuffer.ToArray(),vectors=request.VectorBuffer.ToArray();
+
+        // Apply the remaining reference-surface restorations only when the
+        // reference asset contains the corresponding payload and a reliable
+        // face/eye correspondence was built. Each helper is idempotent.
+        if (partition is not null && request.Profile.OffsetStride == 12)
+        {
+            sharedSurface ??= ShapeKeyTransplant.TransferLegacySurface(
+                asset, request.PositionBuffer, partition,
+                request.Profile.FaceComponent, request.Profile.EyeComponent);
+
+            if (sharedSurface is not null)
+            {
+                var mouth = ShapeKeySurfaceRepair.RepairMouthRest(
+                    asset, sharedSurface, partition, request.IndexBuffer,
+                    positions, request.Profile.FaceComponent);
+                if (mouth.Lips > 0 || mouth.RigidTeeth > 0)
+                    log.Add($"Mouth rest repair: adjusted {mouth.Lips} lip vertex/vertices and {mouth.RigidTeeth} rigid tooth vertex/vertices.");
+
+                if (colors.Length > 0 && asset.Colors.Length == asset.Positions.Length)
+                {
+                    int faceColors = ShapeKeySurfaceRepair.RepairFaceColorAligned(
+                        asset, positions, request.TexcoordBuffer,
+                        partition.FaceCandidates, request.Profile.FaceComponent,
+                        sharedSurface.HeadShift, colors);
+                    int toothRed = ShapeKeySurfaceRepair.RepairSkinToothRed(
+                        colors, request.TexcoordBuffer, partition.TeethCandidates);
+                    if (faceColors > 0 || toothRed > 0)
+                        log.Add($"Reference color restoration: {faceColors} face vertex/vertices and {toothRed} tooth vertex/vertices.");
+                }
+
+                if (vectors.Length > 0 && asset.Vectors.Length == asset.Positions.Length)
+                {
+                    int hairFrames = ShapeKeySurfaceRepair.RepairHairFrame(
+                        asset, positions, request.TexcoordBuffer,
+                        partition.HairCandidates, vectors);
+                    if (hairFrames > 0)
+                        log.Add($"Hair tangent/frame restoration: {hairFrames} vertex/vertices.");
+                }
+            }
+        }
+
         var hashUpdate=RoverHashIntegration.Apply(request.IniText,request.Profile);
         if(hashUpdate.Changed)log.AddRange(hashUpdate.Changes.Select(x=>$"Mesh hash: {x}."));
         var ini=RoverIniIntegration.Apply(hashUpdate.Text,request.Profile,rebuilt.Batch0VertexCount,rebuilt.Batch1VertexCount,outputBatchCount>1);
