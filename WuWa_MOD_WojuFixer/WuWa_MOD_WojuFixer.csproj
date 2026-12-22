@@ -30,10 +30,10 @@
     <None Remove="YangyangSP.png" />
   </ItemGroup>
 
-  <!-- All JSON databases are published into Assets JSON -->
+  <!-- All JSON databases are published into the unified Assets folder -->
   <ItemGroup>
     <Content Include="Assets\**\*.json">
-      <Link>Assets JSON\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <Link>Assets\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
