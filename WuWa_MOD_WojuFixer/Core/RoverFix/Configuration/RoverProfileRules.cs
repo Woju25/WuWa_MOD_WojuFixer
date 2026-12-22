@@ -47,4 +47,29 @@ public static class RoverProfileRules
             {
             },
         };
+
+    public static IReadOnlyDictionary<RoverProfileId, IReadOnlySet<string>> StrideTriggers { get; } =
+        new Dictionary<RoverProfileId, IReadOnlySet<string>>
+        {
+            [RoverProfileId.RoverMale] = new HashSet<string>(new[] { "d53c2cc7", "c9db8418", "e18ca2cc", "b22dacf9", "a4be44e5", "f8375eb4" }, StringComparer.OrdinalIgnoreCase),
+            [RoverProfileId.MRoverSkin1] = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            [RoverProfileId.RoverFemale] = new HashSet<string>(new[] { "be84b775", "e8b5a730", "3533a957", "bd26f515", "06482222", "ac681fc1" }, StringComparer.OrdinalIgnoreCase),
+            [RoverProfileId.FRoverSkin1] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        };
+
+    public static IReadOnlyDictionary<RoverProfileId, IReadOnlyList<RoverMaterialMapRule>> MaterialMaps { get; } =
+        new Dictionary<RoverProfileId, IReadOnlyList<RoverMaterialMapRule>>
+        {
+            [RoverProfileId.RoverMale] = new[]
+            {
+                new RoverMaterialMapRule("faf5e483", "5422dac8", 2, 0, 4)
+            },
+            [RoverProfileId.MRoverSkin1] = Array.Empty<RoverMaterialMapRule>(),
+            [RoverProfileId.RoverFemale] = new[]
+            {
+                new RoverMaterialMapRule("f813702e", "8dee74d3", 3, 64, 0),
+                new RoverMaterialMapRule("e40b43c4", "081efd79", 4, 4, 0)
+            },
+            [RoverProfileId.FRoverSkin1] = Array.Empty<RoverMaterialMapRule>()
+        };
 }
