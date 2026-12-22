@@ -91,7 +91,7 @@ public static class RoverProfiles
                     Map(["ac681fc1","a0a808af","3877f0da"], "cfd1b528"),
                     Map(["972c1750","bb67ac16","feef1128"], "de97705a")
                 ],
-                "2742", null, Set()),
+                "2742", null, new HashSet<string>(StringComparer.OrdinalIgnoreCase)),
 
             [RoverProfileId.FRoverSkin1] = new(
                 RoverProfileId.FRoverSkin1, "FRoverSkin1", "FRoverSkin1.skref",
