@@ -89,12 +89,12 @@ public static class RoverTextureRestorer
                     if (File.Exists(sourcePath))
                     {
                         string stem = Path.GetFileNameWithoutExtension(sourceRelative);
-                        string outputRelative = "Textures/" + stem + "_r8.jpg";
+                        string outputRelative = "Textures/" + stem + "_r8.png";
                         string outputPath = Path.Combine(baseDirectory, outputRelative.Replace('/', Path.DirectorySeparatorChar));
                         Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
 
                         if (!File.Exists(outputPath))
-                            ExportShadingMask(sourcePath, outputPath, backgroundGray: 2);
+                            ExportDiscreteMaterialMap(sourcePath, outputPath, skinValue: 0, clothingValue: 4);
 
                         string resourceName = "ResourceTexture_Replace_" + materialHash;
                         string overrideName = "TextureOverride_Replace_" + materialHash;
@@ -287,7 +287,6 @@ public static class RoverTextureRestorer
             throw new InvalidDataException($"Unsupported decoded DDS pixel format ({image.BitsPerPixel} bpp).");
 
         int width = image.Width, height = image.Height;
-        var rgb = new byte[checked(width * height * 3)];
         bool hasStandardSkin = false;
         for (int y = 0; y < height && !hasStandardSkin; y++)
         for (int x = 0; x < width; x++)
@@ -297,32 +296,33 @@ public static class RoverTextureRestorer
             { hasStandardSkin = true; break; }
         }
 
+        var gray = new byte[checked(width * height)];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
         {
             int source = y * image.Stride + x * bytesPerPixel;
             byte red = image.Data[source], green = image.Data[source + 1], blue = image.Data[source + 2];
-            bool skin = hasStandardSkin
-                ? IsLightmapSkin(red, green, blue)
-                : IsFallbackSkin(red, green, blue);
-            byte value = skin ? skinValue : (red > 20 || green > 20 || blue > 20 ? clothingValue : (byte)0);
-            int target = (y * width + x) * 3;
-            rgb[target] = value; rgb[target + 1] = value; rgb[target + 2] = value;
+            bool skin = hasStandardSkin ? IsLightmapSkin(red, green, blue) : IsFallbackSkin(red, green, blue);
+            gray[y * width + x] = skin ? skinValue :
+                (red > 20 || green > 20 || blue > 20 ? clothingValue : (byte)0);
         }
 
-        using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+        using var bitmap = new Bitmap(width, height, PixelFormat.Format8bppIndexed);
+        var palette = bitmap.Palette;
+        for (int i = 0; i < 256; i++) palette.Entries[i] = Color.FromArgb(255, i, i, i);
+        bitmap.Palette = palette;
         var rect = new Rectangle(0, 0, width, height);
-        var data = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+        var data = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format8bppIndexed);
         try
         {
-            int rowBytes = width * 3;
-            var padded = new byte[Math.Abs(data.Stride) * height];
+            int stride = Math.Abs(data.Stride);
+            var padded = new byte[stride * height];
             for (int y = 0; y < height; y++)
-                Buffer.BlockCopy(rgb, y * rowBytes, padded, y * Math.Abs(data.Stride), rowBytes);
+                Buffer.BlockCopy(gray, y * width, padded, y * stride, width);
             Marshal.Copy(padded, 0, data.Scan0, padded.Length);
         }
         finally { bitmap.UnlockBits(data); }
-        bitmap.Save(outputPath, ImageFormat.Png);
+        bitmap.Save(outputPath, System.Drawing.Imaging.ImageFormat.Png);
     }
 
     private static bool IsLightmapSkin(byte r, byte g, byte b) =>
