@@ -1133,22 +1133,25 @@ namespace WuWa_MOD_WojuFixer
                     await RunHashReplacement(folder);
                 }
 
-                // STEP 3: StableTextures Injection (if enabled)
-                if (runStableTextures)
-                {
-                    await RunStableTexturesInjection(folder);
-                }
-
-                // STEP 4: High LOD Injection (if enabled)
+                // STEP 3: High LOD Injection (if enabled)
                 if (runHighLod)
                 {
                     await RunHighLodInjection(folder);
                 }
 
-                // STEP 5: Invisible Fix
+                // STEP 4: Invisible Fix
                 if (runInvisibleFix)
                 {
                     RunInvisibleFix(folder);
+                }
+
+                // FINAL STEP: StableTextures injection must ALWAYS be the last
+                // processing operation, regardless of the selected mode's other fixes.
+                if (runStableTextures)
+                {
+                    Log("FINAL STEP: Starting StableTextures injection...");
+                    await RunStableTexturesInjection(folder);
+                    Log("FINAL STEP: StableTextures injection completed.");
                 }
 
                 System.Windows.MessageBox.Show("Completed successfully.", "Woju");
