@@ -17,6 +17,13 @@ public static class RoverBatchMetadataRegistry
             Regex.IsMatch(sourceIni, @"(?im)^\s*hash\s*=\s*06fb2903\s*(?:;.*)?$"))
             return new RoverBatchMetadata(1398, 705, 53918, 1685, 554);
 
+        // Rover Male Regular 4.0 mesh metadata (vb0 hash 15397a17).
+        // Do not reuse Moonholder v3.8's 50255 / 1571 values for this layout.
+        if (id == RoverProfileId.RoverMale &&
+            !string.IsNullOrWhiteSpace(sourceIni) &&
+            Regex.IsMatch(sourceIni, @"(?im)^\s*hash\s*=\s*15397a17\s*(?:;.*)?$"))
+            return new RoverBatchMetadata(882, 1341, 51763, 1618, 731);
+
         return id switch
         {
             RoverProfileId.RoverMale => new(882,1341,50255,1571,731),
