@@ -127,6 +127,14 @@ public static class RoverHairFixer
             {
                 sections.Insert(0, "[Constants]" + Environment.NewLine + "global $merge_status_id_6 = 0");
             }
+
+            int updateIndex = sections.FindIndex(s => Header(s).Equals("CommandListUpdateMergedSkeleton", StringComparison.OrdinalIgnoreCase));
+            if (updateIndex >= 0 &&
+                !Regex.IsMatch(sections[updateIndex], @"(?im)^\\s*\\$merge_status_id_6\\s*="))
+                sections[updateIndex] = sections[updateIndex].Replace(
+                    "[CommandListUpdateMergedSkeleton]",
+                    "[CommandListUpdateMergedSkeleton]" + Environment.NewLine + "    $merge_status_id_6 = 0",
+                    StringComparison.OrdinalIgnoreCase);
         }
         int insertAt=sections.FindLastIndex(s=>Regex.IsMatch(Header(s),@"TextureOverrideComponent\d+",RegexOptions.IgnoreCase));
         sections.Insert(insertAt>=0?insertAt+1:sections.Count,newSection);
