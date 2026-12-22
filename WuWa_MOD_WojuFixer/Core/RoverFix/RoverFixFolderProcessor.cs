@@ -131,7 +131,7 @@ public static class RoverFixFolderProcessor
                     // Keep INI resource stride declarations in sync with expanded binary records.
                     processingIni = Regex.Replace(
                         processingIni,
-                        @"(?ims)(\\[Resource[^\\]]*BlendBuffer[^\\]]*\\]\\s*\\r?\\n(?:(?!\\r?\\n\\s*\\[).)*?^\\s*stride\\s*=\\s*)8(\\s*(?:;.*)?$)",
+                        @"(?ims)(\[Resource[^\]]*BlendBuffer[^\]]*\]\s*\r?\n(?:(?!\r?\n\s*\[).)*?^\s*stride\s*=\s*)8(\s*(?:;.*)?$)",
                         "${1}16${2}");
                 }
                 if (meshPrepared.Changed)
