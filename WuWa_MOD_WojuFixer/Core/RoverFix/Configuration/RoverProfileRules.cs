@@ -6,6 +6,7 @@ namespace WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 
 public sealed record RoverComponentVertexMap(int ComponentIndex, string MappingText);
 public sealed record RoverVertexGroupRule(IReadOnlySet<string> TriggerHashes, string GlobalMappingText, IReadOnlyList<RoverComponentVertexMap> ComponentMappings);
+public sealed record RoverMaterialMapRule(string MaterialHash, string SourceLightmapHash, int ComponentId, byte? SkinValue, byte? ClothingValue);
 public static class RoverProfileRules
 {
     public static IReadOnlyDictionary<RoverProfileId, IReadOnlyList<RoverVertexGroupRule>> VertexGroups { get; } =
