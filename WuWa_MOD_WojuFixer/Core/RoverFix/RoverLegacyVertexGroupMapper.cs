@@ -127,9 +127,13 @@ public static class RoverLegacyVertexGroupMapper
                 current = m.Success && byte.TryParse(m.Groups["id"].Value, out byte id) ? id : null;
                 continue;
             }
-            if (current is null) continue;
-            var match = VgOffset.Match(trimmed);
-            if (match.Success && ushort.TryParse(match.Groups["offset"].Value, out ushort offset))
+            if (current is null || trimmed.StartsWith(';')) continue;
+            int equals = trimmed.IndexOf('=');
+            if (equals < 0) continue;
+            string key = trimmed[..equals].Trim();
+            if (!key.EndsWith("vg_offset", StringComparison.OrdinalIgnoreCase)) continue;
+            string value = trimmed[(equals + 1)..].Split(';', 2)[0].Trim();
+            if (ushort.TryParse(value, out ushort offset))
                 offsets[current.Value] = offset;
         }
         return offsets;
