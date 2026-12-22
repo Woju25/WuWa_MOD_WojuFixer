@@ -122,6 +122,73 @@ public static class RoverTextureRestorer
 
         }
 
+        // Female Regular uses two independent discrete materialmap adaptations.
+        if (profile.Id == RoverProfileId.RoverFemale &&
+            RoverProfileRules.MaterialMaps.TryGetValue(profile.Id, out var materialRules))
+        {
+            foreach (var rule in materialRules)
+            {
+                string overrideName = "TextureOverride_Replace_" + rule.MaterialHash;
+                if (Regex.IsMatch(text, @"(?im)^\\[" + Regex.Escape(overrideName) + @"\\]\\s*$"))
+                    continue;
+
+                var sections = Section.Matches(text).Cast<Match>().ToArray();
+                Match? sourceOverride = null;
+                string? sourceResource = null;
+                foreach (var section in sections)
+                {
+                    if (!section.Groups["name"].Value.StartsWith("TextureOverride", StringComparison.OrdinalIgnoreCase) ||
+                        section.Groups["name"].Value.StartsWith("TextureOverrideComponent", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    var hash = Hash.Match(section.Groups["body"].Value);
+                    var resource = This.Match(section.Groups["body"].Value);
+                    if (hash.Success && resource.Success &&
+                        hash.Groups["hash"].Value.Equals(rule.SourceLightmapHash, StringComparison.OrdinalIgnoreCase))
+                    {
+                        sourceOverride = section;
+                        sourceResource = resource.Groups["resource"].Value.Trim().Trim('"');
+                        break;
+                    }
+                }
+                if (sourceOverride is null || string.IsNullOrWhiteSpace(sourceResource))
+                    continue;
+
+                var resourceSection = sections.FirstOrDefault(s =>
+                    s.Groups["name"].Value.Equals(sourceResource, StringComparison.OrdinalIgnoreCase));
+                if (resourceSection is null) continue;
+                var fileMatch = Filename.Match(resourceSection.Groups["body"].Value);
+                if (!fileMatch.Success) continue;
+
+                string sourceRelative = fileMatch.Groups["file"].Value.Trim().Trim('"');
+                string sourcePath = Path.GetFullPath(Path.Combine(baseDirectory, sourceRelative));
+                if (!File.Exists(sourcePath))
+                {
+                    log?.Invoke($"Rover materialmap skipped: source lightmap missing ({sourceRelative}).");
+                    continue;
+                }
+
+                string stem = Path.GetFileNameWithoutExtension(sourceRelative);
+                string outputRelative = $"Textures/{stem}_c{rule.ComponentId}_r8.png";
+                string outputPath = Path.Combine(baseDirectory, outputRelative.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+                if (!File.Exists(outputPath))
+                    ExportDiscreteMaterialMap(sourcePath, outputPath, rule.SkinValue ?? 0, rule.ClothingValue ?? 0);
+
+                string resourceName = "ResourceTexture_Replace_" + rule.MaterialHash;
+                string insertion = Environment.NewLine +
+                    "[" + resourceName + "]" + Environment.NewLine +
+                    "filename = " + outputRelative + Environment.NewLine + Environment.NewLine +
+                    "[" + overrideName + "]" + Environment.NewLine +
+                    "hash = " + rule.MaterialHash + Environment.NewLine +
+                    "match_priority = 0" + Environment.NewLine +
+                    "this = " + resourceName + Environment.NewLine;
+                int insertAt = sourceOverride.Index + sourceOverride.Length;
+                text = text.Insert(insertAt, insertion);
+                changes.Add($"Generated Female Regular Component {rule.ComponentId} materialmap ({rule.MaterialHash}).");
+                log?.Invoke($"Rover materialmap: generated Component {rule.ComponentId} R8 map ({rule.MaterialHash}).");
+            }
+        }
+
         if (profile.HairTextureTriggerHashes.Count > 0)
         {
             // Moonholder's Female Regular hair_fix has texture-alpha triggers
@@ -210,6 +277,59 @@ public static class RoverTextureRestorer
         }
         bitmap.Save(outputPath, System.Drawing.Imaging.ImageFormat.Jpeg);
     }
+
+    
+    private static void ExportDiscreteMaterialMap(string inputPath, string outputPath, byte skinValue, byte clothingValue)
+    {
+        using var image = Pfimage.FromFile(inputPath);
+        int bytesPerPixel = image.BitsPerPixel / 8;
+        if (bytesPerPixel < 3)
+            throw new InvalidDataException($"Unsupported decoded DDS pixel format ({image.BitsPerPixel} bpp).");
+
+        int width = image.Width, height = image.Height;
+        var rgb = new byte[checked(width * height * 3)];
+        bool hasStandardSkin = false;
+        for (int y = 0; y < height && !hasStandardSkin; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int p = y * image.Stride + x * bytesPerPixel;
+            if (IsLightmapSkin(image.Data[p], image.Data[p + 1], image.Data[p + 2]))
+            { hasStandardSkin = true; break; }
+        }
+
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int source = y * image.Stride + x * bytesPerPixel;
+            byte red = image.Data[source], green = image.Data[source + 1], blue = image.Data[source + 2];
+            bool skin = hasStandardSkin
+                ? IsLightmapSkin(red, green, blue)
+                : IsFallbackSkin(red, green, blue);
+            byte value = skin ? skinValue : (red > 20 || green > 20 || blue > 20 ? clothingValue : (byte)0);
+            int target = (y * width + x) * 3;
+            rgb[target] = value; rgb[target + 1] = value; rgb[target + 2] = value;
+        }
+
+        using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+        var rect = new Rectangle(0, 0, width, height);
+        var data = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+        try
+        {
+            int rowBytes = width * 3;
+            var padded = new byte[Math.Abs(data.Stride) * height];
+            for (int y = 0; y < height; y++)
+                Buffer.BlockCopy(rgb, y * rowBytes, padded, y * Math.Abs(data.Stride), rowBytes);
+            Marshal.Copy(padded, 0, data.Scan0, padded.Length);
+        }
+        finally { bitmap.UnlockBits(data); }
+        bitmap.Save(outputPath, ImageFormat.Png);
+    }
+
+    private static bool IsLightmapSkin(byte r, byte g, byte b) =>
+        r >= 225 && g * 100 >= r * 26 && g * 100 <= r * 43 && b <= 35 && r >= b + 30;
+
+    private static bool IsFallbackSkin(byte r, byte g, byte b) =>
+        r >= 220 && g >= 80 && b >= 40 && g >= b && r >= b + 50 && r >= g + 25 && r + b >= 2 * g;
 
     private static bool MakeBc7Opaque(string path)
     {
