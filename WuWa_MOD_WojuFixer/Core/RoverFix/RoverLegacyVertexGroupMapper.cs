@@ -1,4 +1,4 @@
-// Adapted from Moonholder Wuwa Mod Fixer v3.5.0 VertexRemapFixer and config.yml.
+// Adapted from Moonholder Wuwa Mod Fixer v3.8.0 vertex_remap.rs and config.yml.
 // Original Author: Moonholder
 // Original Project: https://github.com/Moonholder/Wuwa_Mod_Fixer
 // Original License: GNU General Public License v3.0
@@ -8,47 +8,62 @@ using WuWa_MOD_WojuFixer.Core.RoverFix.Configuration;
 
 namespace WuWa_MOD_WojuFixer.Core.RoverFix;
 
+/// <summary>
+/// Applies the exact profile-specific global or component-derived VG remaps.
+/// Each Rover outfit is an independent profile; no Female Regular map is shared
+/// with Female Academy.
+/// </summary>
 public static class RoverLegacyVertexGroupMapper
 {
-    private const string TriggerHash = "67650e1c";
-    private const int BlendIndexBytesPerVertex = 8;
     private const int ForwardBlockEntries = 512;
-
-    // Exact RoverMale v3.5 mapping selected by the legacy ShapeKey hash 67650e1c.
-    private const string MappingText = "13:19,14:15,15:14,16:13,17:16,18:17,19:18,21:79,22:140,23:144,24:141,25:142,26:143,27:145,28:149,29:148,30:146,31:147,32:150,33:21,34:22,35:152,36:153,37:154,38:155,39:156,40:157,41:158,42:161,43:162,44:159,45:160,21:79,47:24,48:25,49:26,50:27,51:28,52:29,53:30,54:31,55:32,56:33,57:34,58:35,59:36,60:37,61:38,62:39,63:40,64:41,65:42,66:43,67:44,68:45,70:46,71:47,72:48,73:49,74:51,75:52,76:62,77:67,78:53,79:54,80:55,81:56,82:57,83:58,84:59,85:60,86:61,87:63,88:64,89:65,90:66,91:68,92:69,93:70,94:71,95:72,96:73,97:74,98:75,99:76,100:77,101:78,103:80,104:81,105:82,106:83,107:84,108:85,109:86,110:87,111:88,112:89,113:90,114:91,115:92,116:93,117:94,118:95,119:96,120:97,121:98,122:99,123:100,84:59,103:80,126:103,127:104,128:105,129:106,130:107,131:108,132:109,133:110,134:111,135:112,136:113,137:114,138:115,139:116,140:117,141:118,142:119,143:120,144:121,145:122,146:123,147:124,148:125,149:126,150:127,151:128,152:129,153:130,154:131,155:132,156:133,157:134";
-
-    private static readonly IReadOnlyDictionary<byte, byte> Mapping = ParseMapping();
-
     private static readonly Regex Section = new(
         @"(?ims)^\[(?<name>[^\]\r\n]+)\]\s*\r?\n(?<body>.*?)(?=^\s*\[[^\]\r\n]+\]\s*(?:\r?$)|\z)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     private static readonly Regex Filename = new(
-        @"(?im)^\s*filename\s*=\s*[""]?(?<file>[^"";\r\n]+?)[""]?\s*(?:;.*)?$",
+        @"(?im)^\s*filename\s*=\s*[""]?(?<file>[^"";\r\n]+?\.buf)[""]?\s*(?:;.*)?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     private static readonly Regex Stride = new(
         @"(?im)^\s*stride\s*=\s*(?<stride>\d+)\s*(?:;.*)?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex Component = new(
+        @"(?im)^\s*\[TextureOverrideComponent(?<id>\d+)\]\s*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex VgOffset = new(
+        @"(?im)^\s*\$?\\?WWMIv1\\vg_offset\s*=\s*(?<offset>\d+)");
 
     public static int Apply(string baseDirectory, string ini, RoverProfileDefinition profile, Action<string>? log = null)
     {
-        if (profile.Id != RoverProfileId.RoverMale ||
-            !Regex.IsMatch(ini, @"(?im)^\s*hash\s*=\s*67650e1c\s*(?:;.*)?$"))
+        if (!RoverProfileRules.VertexGroups.TryGetValue(profile.Id, out var profileRules) || profileRules.Count == 0)
             return 0;
 
-        if (!Regex.IsMatch(ini, @"(?im)^\[ResourceMergedSkeleton\]\s*$"))
+        var hashes = Regex.Matches(ini, @"(?im)^\s*hash\s*=\s*(?<hash>[0-9a-f]{8})")
+            .Select(m => m.Groups["hash"].Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var componentOffsets = ParseComponentVgOffsets(ini);
+        var composite = new Dictionary<ushort, ushort>();
+        int selectedRules = 0;
+        foreach (var rule in profileRules)
         {
-            log?.Invoke("Rover VG mapping: legacy 67650e1c mapping is configured for merged skeletons; per-component file left untouched.");
-            return 0;
+            if (!rule.TriggerHashes.Overlaps(hashes))
+                continue;
+            selectedRules++;
+            var step = BuildEffectiveMap(rule, componentOffsets, log);
+            Compose(composite, step);
         }
 
+        if (selectedRules == 0 || composite.Count == 0)
+            return 0;
+
         int changedEntries = 0;
-        foreach (var section in Section.Matches(ini).Cast<Match>())
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match section in Section.Matches(ini))
         {
-            if (!section.Groups["name"].Value.StartsWith("ResourceBlendBuffer", StringComparison.OrdinalIgnoreCase) ||
-                section.Groups["name"].Value.Contains("Override", StringComparison.OrdinalIgnoreCase) ||
-                section.Groups["name"].Value.EndsWith("RW", StringComparison.OrdinalIgnoreCase))
+            string name = section.Groups["name"].Value.Trim();
+            if (!name.StartsWith("ResourceBlendBuffer", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("Override", StringComparison.OrdinalIgnoreCase) ||
+                name.EndsWith("RW", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("NoStride", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             var file = Filename.Match(section.Groups["body"].Value);
@@ -60,7 +75,8 @@ public static class RoverLegacyVertexGroupMapper
 
             string relative = file.Groups["file"].Value.Trim().Trim('"');
             string blendPath = Path.GetFullPath(Path.Combine(baseDirectory, relative));
-            if (!File.Exists(blendPath)) continue;
+            if (!seen.Add(blendPath) || !File.Exists(blendPath))
+                continue;
 
             byte[] blend = File.ReadAllBytes(blendPath);
             if (blend.Length % stride != 0)
@@ -69,89 +85,148 @@ public static class RoverLegacyVertexGroupMapper
                 continue;
             }
 
-            int changed = RemapBlend(blend, stride);
+            int changed = RemapBlend(blend, stride, composite);
             if (changed > 0)
             {
-                string backup = BackupManager.CreateBackupPath(blendPath, BackupType.VertexGroupFix);
-                BackupManager.CreateBackupAndRegister(blendPath, backup);
-                File.WriteAllBytes(blendPath, blend);
+                BackupAndWrite(blendPath, blend);
                 changedEntries += changed;
-                log?.Invoke($"Rover VG mapping: {Path.GetFileName(blendPath)} changed {changed:N0} index byte(s).");
+                log?.Invoke($"Rover VG mapping [{profile.CharacterName}]: {Path.GetFileName(blendPath)} changed {changed:N0} index byte(s).");
             }
 
-            string forwardPath = Path.Combine(Path.GetDirectoryName(blendPath)!, "BlendRemapForward" +
-                (Path.GetFileNameWithoutExtension(blendPath).Contains('_')
-                    ? "_" + Path.GetFileNameWithoutExtension(blendPath).Split('_').Last()
-                    : string.Empty) + ".buf");
+            string stem = Path.GetFileNameWithoutExtension(blendPath);
+            string suffix = stem.Contains('_') ? "_" + stem.Split('_').Last() : string.Empty;
+            string forwardPath = Path.Combine(Path.GetDirectoryName(blendPath)!, "BlendRemapForward" + suffix + ".buf");
             if (File.Exists(forwardPath))
             {
                 byte[] forward = File.ReadAllBytes(forwardPath);
-                int forwardChanges = RemapForward(forward);
+                int forwardChanges = RemapForward(forward, composite);
                 if (forwardChanges > 0)
                 {
-                    string backup = BackupManager.CreateBackupPath(forwardPath, BackupType.VertexGroupFix);
-                    BackupManager.CreateBackupAndRegister(forwardPath, backup);
-                    File.WriteAllBytes(forwardPath, forward);
+                    BackupAndWrite(forwardPath, forward);
                     changedEntries += forwardChanges;
-                    log?.Invoke($"Rover VG mapping: {Path.GetFileName(forwardPath)} changed {forwardChanges:N0} entry/entries.");
+                    log?.Invoke($"Rover VG mapping [{profile.CharacterName}]: {Path.GetFileName(forwardPath)} changed {forwardChanges:N0} forward-map entry/entries.");
                 }
             }
         }
 
+        if (selectedRules > 0)
+            log?.Invoke($"Rover VG mapping [{profile.CharacterName}]: {selectedRules} profile rule(s) selected, {composite.Count} effective group mapping(s).");
         return changedEntries;
     }
 
-    private static int RemapBlend(byte[] data, int stride)
+    private static Dictionary<byte, ushort> ParseComponentVgOffsets(string ini)
+    {
+        var offsets = new Dictionary<byte, ushort>();
+        byte? current = null;
+        foreach (string line in ini.Split('\n'))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.StartsWith('['))
+            {
+                var m = Component.Match(trimmed);
+                current = m.Success && byte.TryParse(m.Groups["id"].Value, out byte id) ? id : null;
+                continue;
+            }
+            if (current is null) continue;
+            var match = VgOffset.Match(trimmed);
+            if (match.Success && ushort.TryParse(match.Groups["offset"].Value, out ushort offset))
+                offsets[current.Value] = offset;
+        }
+        return offsets;
+    }
+
+    private static Dictionary<ushort, ushort> BuildEffectiveMap(
+        RoverVertexGroupRule rule,
+        IReadOnlyDictionary<byte, ushort> componentOffsets,
+        Action<string>? log)
+    {
+        var result = new Dictionary<ushort, ushort>();
+        if (rule.ComponentMappings.Count > 0)
+        {
+            foreach (var component in rule.ComponentMappings)
+            {
+                if (!componentOffsets.TryGetValue((byte)component.ComponentIndex, out ushort offset))
+                {
+                    log?.Invoke($"Rover VG mapping: component {component.ComponentIndex} has no vg_offset; its local mapping was skipped.");
+                    continue;
+                }
+                foreach (var (oldLocal, newLocal) in ParseMap(component.MappingText))
+                    result[(ushort)(oldLocal + offset)] = (ushort)(newLocal + offset);
+            }
+            return result;
+        }
+
+        foreach (var pair in ParseMap(rule.GlobalMappingText))
+            result[pair.Key] = pair.Value;
+        return result;
+    }
+
+    private static Dictionary<ushort, ushort> ParseMap(string text)
+    {
+        var result = new Dictionary<ushort, ushort>();
+        foreach (string item in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] pair = item.Split(':', 2);
+            if (pair.Length == 2 &&
+                ushort.TryParse(pair[0], out ushort oldValue) &&
+                ushort.TryParse(pair[1], out ushort newValue))
+                result[oldValue] = newValue;
+        }
+        return result;
+    }
+
+    private static void Compose(Dictionary<ushort, ushort> composite, Dictionary<ushort, ushort> step)
+    {
+        foreach (ushort key in composite.Keys.ToArray())
+            if (step.TryGetValue(composite[key], out ushort chained))
+                composite[key] = chained;
+        foreach (var (source, target) in step)
+            composite.TryAdd(source, target);
+    }
+
+    private static int RemapBlend(byte[] data, int stride, IReadOnlyDictionary<ushort, ushort> mapping)
     {
         int changed = 0;
-        int indexBytes = Math.Min(BlendIndexBytesPerVertex, stride / 2);
+        int indexBytes = stride / 2;
         for (int vertex = 0; vertex < data.Length / stride; vertex++)
         {
             int start = vertex * stride;
             for (int i = 0; i < indexBytes; i++)
             {
                 byte oldValue = data[start + i];
-                if (!Mapping.TryGetValue(oldValue, out byte newValue) || newValue == oldValue) continue;
-                data[start + i] = newValue;
+                if (!mapping.TryGetValue(oldValue, out ushort newValue) || newValue > byte.MaxValue || newValue == oldValue)
+                    continue;
+                data[start + i] = (byte)newValue;
                 changed++;
             }
         }
         return changed;
     }
 
-    private static int RemapForward(byte[] data)
+    private static int RemapForward(byte[] data, IReadOnlyDictionary<ushort, ushort> mapping)
     {
         int changed = 0;
         int blockSize = ForwardBlockEntries * 2;
-        int blocks = data.Length / blockSize;
-        for (int block = 0; block < blocks; block++)
+        for (int block = 0; block < data.Length / blockSize; block++)
         {
             int start = block * blockSize;
             for (int i = 0; i < ForwardBlockEntries; i++)
             {
                 int offset = start + i * 2;
                 ushort oldValue = BitConverter.ToUInt16(data, offset);
-                if (oldValue > byte.MaxValue || !Mapping.TryGetValue((byte)oldValue, out byte newValue) || newValue == oldValue)
+                if (!mapping.TryGetValue(oldValue, out ushort newValue) || newValue == oldValue)
                     continue;
-                data[offset] = newValue;
-                data[offset + 1] = 0;
+                BitConverter.GetBytes(newValue).CopyTo(data, offset);
                 changed++;
             }
         }
         return changed;
     }
 
-    private static IReadOnlyDictionary<byte, byte> ParseMapping()
+    private static void BackupAndWrite(string path, byte[] bytes)
     {
-        var result = new Dictionary<byte, byte>();
-        foreach (string pair in MappingText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            string[] values = pair.Split(':', 2);
-            if (values.Length == 2 &&
-                byte.TryParse(values[0], out byte oldValue) &&
-                byte.TryParse(values[1], out byte newValue))
-                result[oldValue] = newValue;
-        }
-        return result;
+        string backup = BackupManager.CreateBackupPath(path, BackupType.VertexGroupFix);
+        BackupManager.CreateBackupAndRegister(path, backup);
+        File.WriteAllBytes(path, bytes);
     }
 }
