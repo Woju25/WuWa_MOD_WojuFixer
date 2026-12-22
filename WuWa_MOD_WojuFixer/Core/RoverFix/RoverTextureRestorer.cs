@@ -367,8 +367,8 @@ public static class RoverTextureRestorer
                     3 => (UInt128)0x3FFF << 36,
                     _ => 0
                 },
-                6 => (UInt128)0xFFFF << 49,
-                7 => (UInt128)0xFFFFF << 68,
+                6 => (UInt128)0x3FFF << 49,
+                7 => (UInt128)0xFFFFF << 74,
                 _ => 0
             };
 
