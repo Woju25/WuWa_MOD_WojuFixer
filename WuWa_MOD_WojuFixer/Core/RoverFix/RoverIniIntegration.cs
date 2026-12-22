@@ -19,7 +19,8 @@ public static class RoverIniIntegration
         RoverProfileDefinition profile,
         uint batch0VertexCount,
         uint batch1VertexCount,
-        bool hasBatch1)
+        bool hasBatch1,
+        RoverBatchMetadata? batchMetadata = null)
     {
         ArgumentNullException.ThrowIfNull(ini);
         ArgumentNullException.ThrowIfNull(profile);
@@ -30,7 +31,7 @@ public static class RoverIniIntegration
         text = ReplaceArrayValue(text, profile.CustomValuesArray, out bool arrayChanged);
         if (arrayChanged) changes.Add("ResourceCustomShapeKeyValuesRW array length");
 
-        var metadata = RoverBatchMetadataRegistry.Get(profile.Id);
+        var metadata = batchMetadata ?? RoverBatchMetadataRegistry.Get(profile.Id);
         text = RewriteSection(text, "CommandListSetupShapeKeys", BuildSetupSection(metadata), changes);
         text = RewriteSection(text, "CommandListLoadShapeKeys", BuildLoadSection(metadata), changes);
 
