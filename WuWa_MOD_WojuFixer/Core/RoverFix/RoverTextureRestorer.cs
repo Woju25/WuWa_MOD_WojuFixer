@@ -5,6 +5,8 @@
 
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -307,22 +309,54 @@ public static class RoverTextureRestorer
                 (red > 20 || green > 20 || blue > 20 ? clothingValue : (byte)0);
         }
 
-        using var bitmap = new Bitmap(width, height, PixelFormat.Format8bppIndexed);
-        var palette = bitmap.Palette;
-        for (int i = 0; i < 256; i++) palette.Entries[i] = Color.FromArgb(255, i, i, i);
-        bitmap.Palette = palette;
-        var rect = new Rectangle(0, 0, width, height);
-        var data = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format8bppIndexed);
-        try
+        SaveGrayscalePng(outputPath, width, height, gray);
+    }
+
+    // Writes PNG color type 0 (8-bit grayscale), matching Moonholder's L8 output.
+    private static void SaveGrayscalePng(string path, int width, int height, byte[] pixels)
+    {
+        using var output = File.Create(path);
+        output.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+        var ihdr = new byte[13];
+        BinaryPrimitives.WriteUInt32BigEndian(ihdr.AsSpan(0, 4), (uint)width);
+        BinaryPrimitives.WriteUInt32BigEndian(ihdr.AsSpan(4, 4), (uint)height);
+        ihdr[8] = 8; // bit depth
+        ihdr[9] = 0; // grayscale
+        WritePngChunk(output, "IHDR", ihdr);
+
+        using var compressed = new MemoryStream();
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
         {
-            int stride = Math.Abs(data.Stride);
-            var padded = new byte[stride * height];
+            var row = new byte[width + 1];
             for (int y = 0; y < height; y++)
-                Buffer.BlockCopy(gray, y * width, padded, y * stride, width);
-            Marshal.Copy(padded, 0, data.Scan0, padded.Length);
+            {
+                row[0] = 0; // PNG filter: None
+                Buffer.BlockCopy(pixels, y * width, row, 1, width);
+                zlib.Write(row);
+            }
         }
-        finally { bitmap.UnlockBits(data); }
-        bitmap.Save(outputPath, System.Drawing.Imaging.ImageFormat.Png);
+        WritePngChunk(output, "IDAT", compressed.ToArray());
+        WritePngChunk(output, "IEND", Array.Empty<byte>());
+    }
+
+    private static void WritePngChunk(Stream output, string type, byte[] data)
+    {
+        Span<byte> length = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(length, (uint)data.Length);
+        output.Write(length);
+        byte[] typeBytes = Encoding.ASCII.GetBytes(type);
+        output.Write(typeBytes);
+        output.Write(data);
+        uint crc = 0xFFFFFFFF;
+        foreach (byte value in typeBytes.Concat(data))
+        {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++)
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+        Span<byte> crcBytes = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(crcBytes, ~crc);
+        output.Write(crcBytes);
     }
 
     private static bool IsLightmapSkin(byte r, byte g, byte b) =>
