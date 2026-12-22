@@ -130,7 +130,7 @@ public static class RoverHairFixer
 
             int updateIndex = sections.FindIndex(s => Header(s).Equals("CommandListUpdateMergedSkeleton", StringComparison.OrdinalIgnoreCase));
             if (updateIndex >= 0 &&
-                !Regex.IsMatch(sections[updateIndex], @"(?im)^\\s*\\$merge_status_id_6\\s*="))
+                !Regex.IsMatch(sections[updateIndex], @"(?im)^\s*\$merge_status_id_6\s*="))
                 sections[updateIndex] = sections[updateIndex].Replace(
                     "[CommandListUpdateMergedSkeleton]",
                     "[CommandListUpdateMergedSkeleton]" + Environment.NewLine + "    $merge_status_id_6 = 0",
