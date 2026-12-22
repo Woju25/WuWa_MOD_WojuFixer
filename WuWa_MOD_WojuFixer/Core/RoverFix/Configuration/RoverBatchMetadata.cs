@@ -14,7 +14,7 @@ public static class RoverBatchMetadataRegistry
         // otherwise the v3.8 constants would silently overwrite correct 4.0 values.
         if (id == RoverProfileId.RoverFemale &&
             !string.IsNullOrWhiteSpace(sourceIni) &&
-            Regex.IsMatch(sourceIni, @"(?im)^\\s*hash\\s*=\\s*06fb2903\\s*(?:;.*)?$"))
+            Regex.IsMatch(sourceIni, @"(?im)^\s*hash\s*=\s*06fb2903\s*(?:;.*)?$"))
             return new RoverBatchMetadata(1398, 705, 53918, 1685, 554);
 
         return id switch
