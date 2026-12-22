@@ -129,7 +129,7 @@ public static class RoverTextureRestorer
             foreach (var rule in materialRules)
             {
                 string overrideName = "TextureOverride_Replace_" + rule.MaterialHash;
-                if (Regex.IsMatch(text, @"(?im)^\\[" + Regex.Escape(overrideName) + @"\\]\\s*$"))
+                if (Regex.IsMatch(text, @"(?im)^\[" + Regex.Escape(overrideName) + @"\]\s*$"))
                     continue;
 
                 var sections = Section.Matches(text).Cast<Match>().ToArray();
