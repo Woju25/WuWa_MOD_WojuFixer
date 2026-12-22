@@ -14,15 +14,6 @@ namespace WuWa_MOD_WojuFixer.Core.RoverFix;
 /// </summary>
 public static class RoverStrideFixer
 {
-    private static readonly IReadOnlyDictionary<RoverProfileId, IReadOnlySet<string>> Triggers =
-        new Dictionary<RoverProfileId, IReadOnlySet<string>>
-        {
-            [RoverProfileId.RoverMale] = Set("d53c2cc7","c9db8418","e18ca2cc","b22dacf9","a4be44e5","f8375eb4"),
-            [RoverProfileId.MRoverSkin1] = Set(),
-            [RoverProfileId.RoverFemale] = Set("be84b775","e8b5a730","3533a957","bd26f515","06482222","ac681fc1"),
-            [RoverProfileId.FRoverSkin1] = Set()
-        };
-
     private static readonly Regex Section = new(
         @"(?ims)^\[(?<name>[^\]\r\n]+)\]\s*\r?\n(?<body>.*?)(?=^\s*\[[^\]\r\n]+\]\s*(?:\r?$)|\z)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -37,7 +28,7 @@ public static class RoverStrideFixer
 
     public static Result Apply(string baseDirectory, string ini, RoverProfileDefinition profile, Action<string>? log = null)
     {
-        if (!Triggers.TryGetValue(profile.Id, out var triggers) || triggers.Count == 0)
+        if (!RoverProfileRules.StrideTriggers.TryGetValue(profile.Id, out var triggers) || triggers.Count == 0)
             return new(false, 0, 0);
 
         var hashes = Regex.Matches(ini, @"(?im)^\s*hash\s*=\s*(?<hash>[0-9a-f]{8})")
