@@ -120,9 +120,12 @@ public static class RoverTextureRestorer
             }
         }
 
-        if (profile.HairProfile is { } hair)
+        if (profile.HairTextureTriggerHashes.Count > 0)
         {
-            var hairHashes = new HashSet<string>(hair.TriggerHashes, StringComparer.OrdinalIgnoreCase);
+            // Moonholder's Female Regular hair_fix has texture-alpha triggers
+            // but no component-split indices. Keep texture correction independent
+            // from the optional Component6 split configuration.
+            var hairHashes = new HashSet<string>(profile.HairTextureTriggerHashes, StringComparer.OrdinalIgnoreCase);
             var sections = Section.Matches(text).Cast<Match>().ToArray();
             var texturePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
