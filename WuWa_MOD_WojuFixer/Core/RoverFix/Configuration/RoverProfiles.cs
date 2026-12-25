@@ -75,10 +75,10 @@ public static class RoverProfiles
             [RoverProfileId.MRoverSkin1] = new(
                 RoverProfileId.MRoverSkin1, "MRoverSkin1", "MRoverSkin1.skref",
                 RoverRigKind.Male, 1, 4, 12, 64, 0.35f, 0.0f,
-                Set("5c3a5000", "c698c02f", "c8bde3d3", "a93b8d36"),
+                Set("5c3a5000", "c698c02f", "c8bde3d3", "a93b8d36", "c6d7293e"),
                 [], Set(111, 113, 114, 115, 116), RangeSet((103,116),(127,146)),
                 [
-                    Map(["f1f5aa2a","c698c02f"], "c8bde3d3"),
+                    Map(["f1f5aa2a","c698c02f","c8bde3d3"], "c6d7293e"),
                     Map(["5c3a5000"], "38840111"),
                     Map(["0e54d7d2"], "a93b8d36")
                 ],
