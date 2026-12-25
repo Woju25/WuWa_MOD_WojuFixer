@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0"
 
+[[bin]]
+name = "WojuRoverFix"
+path = "src/main.rs"
+
 [dependencies]
 wuwa-mod-core = { git = "https://github.com/Moonholder/Wuwa_Mod_Fixer.git", rev = "c69f7157ba56abaf678df49db0d5adf550def34c" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
