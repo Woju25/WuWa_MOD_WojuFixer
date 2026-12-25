@@ -21,7 +21,7 @@ public static class RoverBatchMetadataRegistry
         // Do not reuse Moonholder v3.8's 50255 / 1571 values for this layout.
         if (id == RoverProfileId.RoverMale &&
             !string.IsNullOrWhiteSpace(sourceIni) &&
-            Regex.IsMatch(sourceIni, @"(?im)^\s*hash\s*=\s*15397a17\s*(?:;.*)?$"))
+            Regex.IsMatch(sourceIni, @"(?im)^\s*hash\s*=\s*(?:15397a17|52c1090e|3b64306a|b4d222d6|e7fdfccc)\s*(?:;.*)?$"))
             return new RoverBatchMetadata(882, 1341, 51763, 1618, 731);
 
         return id switch
