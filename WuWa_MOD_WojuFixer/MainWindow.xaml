@@ -316,11 +316,12 @@ Rover (M), Qiuyuan, Xiangli Yao
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Frosted-glass panel behind the bottom action buttons -->
-            <Border Grid.ColumnSpan="6"
+            <Border Grid.ColumnSpan="7"
                     Background="#BFFFFFFF"
                     BorderBrush="#80FFFFFF"
                     BorderThickness="1"
@@ -371,9 +372,21 @@ Rover (M), Qiuyuan, Xiangli Yao
                     Background="White"
                     FontWeight="Bold"/>
 
+            <!-- Dedicated Rover Fix -->
+            <Button x:Name="RoverFixButton"
+                    Grid.Column="4"
+                    Content="Rover Fix"
+                    Width="110"
+                    Height="34"
+                    Margin="10,0,0,0"
+                    Click="RoverFixButton_Click"
+                    Background="#FF6B83B5"
+                    FontWeight="Bold"
+                    Foreground="White"/>
+
             <!-- Copy Logs -->
             <Button x:Name="CopyLogButton"
-                    Grid.Column="4"
+                    Grid.Column="5"
                     Content="Copy Logs"
                     Width="120"
                     Height="34"
@@ -383,7 +396,7 @@ Rover (M), Qiuyuan, Xiangli Yao
                     FontWeight="Bold" Foreground="White"/>
 
             <!-- Author -->
-            <StackPanel Grid.Column="5"
+            <StackPanel Grid.Column="6"
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center">
