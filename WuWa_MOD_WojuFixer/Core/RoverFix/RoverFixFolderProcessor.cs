@@ -180,6 +180,13 @@ public static class RoverFixFolderProcessor
                     DrawRanges = ParseDrawRanges(processingIni),
                     ReferenceAssetBytes = File.ReadAllBytes(assetPath),
                     ExpressionRemap = RoverExpressionMappings.Get(profile.Id),
+                    ModernChannelShift = profile.Id == RoverProfileId.RoverMale &&
+                        new[] { "52c1090e", "3b64306a", "b4d222d6", "e7fdfccc" }
+                            .Any(componentHashes.Contains)
+                        ? new RoverModernChannelShift(
+                            new HashSet<string>(new[] { "52c1090e", "3b64306a", "b4d222d6", "e7fdfccc" }, StringComparer.OrdinalIgnoreCase),
+                            16, 125, 1)
+                        : null,
                     IniText = processingIni
                 };
 
