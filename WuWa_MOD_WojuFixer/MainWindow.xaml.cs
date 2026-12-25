@@ -976,8 +976,8 @@ namespace WuWa_MOD_WojuFixer
             if (!File.Exists(enginePath))
             {
                 System.Windows.MessageBox.Show(
-                    "Woju Rover Engine is not installed. Expected file:\\n" + enginePath +
-                    "\\n\\nBuild RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
+                    "Woju Rover Engine is not installed. Expected file:\n" + enginePath +
+                    "\n\nBuild RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
                     "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Log("Rover Engine executable not found: " + enginePath);
                 return;
