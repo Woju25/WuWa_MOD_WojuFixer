@@ -187,6 +187,7 @@ public static class RoverFixFolderProcessor
                             new HashSet<string>(new[] { "52c1090e", "3b64306a", "b4d222d6", "e7fdfccc" }, StringComparer.OrdinalIgnoreCase),
                             16, 125, 1)
                         : null,
+                    MouthOpenChannel = profile.Id == RoverProfileId.RoverMale ? 45 : 44,
                     IniText = processingIni
                 };
 
