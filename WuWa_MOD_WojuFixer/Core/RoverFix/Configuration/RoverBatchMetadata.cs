@@ -29,7 +29,7 @@ public static class RoverBatchMetadataRegistry
             RoverProfileId.RoverMale => new(882,1341,50255,1571,731),
             RoverProfileId.MRoverSkin1 => new(873,1341,49247,1539,777),
             RoverProfileId.RoverFemale => new(1398,705,55177,1725,555),
-            RoverProfileId.FRoverSkin1 => new(1398,705,53882,1684,498),
+            RoverProfileId.FRoverSkin1 => new(1398,705,52750,1649,497),
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
     }
