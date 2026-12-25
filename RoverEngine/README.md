@@ -47,3 +47,12 @@ The engine emits newline-delimited JSON event records and a final JSON report to
 ## Important
 
 This first integration stage establishes the Rust execution boundary and pinned upstream core. It must pass the Windows CI build and Rover regression tests before being distributed to users. Do not substitute the previous C# Rover pipeline as a silent fallback.
+
+
+## Rover Aero Eyes modes
+
+- `--aero-fix 0`: disabled.
+- `--aero-fix 1`: replace the configured Rover Female component TexCoord data (the default used by WPF).
+- `--aero-fix 2`: inject/bind the configured mirrored Aero Eyes texture asset.
+
+The two Aero Eyes modes are alternative repair strategies in upstream Moonholder's `AeroFixer`; they are not run simultaneously. The WPF launcher selects mode 1 explicitly.
