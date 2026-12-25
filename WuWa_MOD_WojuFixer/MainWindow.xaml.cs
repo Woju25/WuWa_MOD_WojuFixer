@@ -972,24 +972,73 @@ namespace WuWa_MOD_WojuFixer
                 return;
             }
 
+            string enginePath = Path.Combine(AppContext.BaseDirectory, "Engines", "Rover", "WojuRoverFix.exe");
+            if (!File.Exists(enginePath))
+            {
+                System.Windows.MessageBox.Show(
+                    "Woju Rover Engine is not installed. Expected file:\\n" + enginePath +
+                    "\\n\\nBuild RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
+                    "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Log("Rover Engine executable not found: " + enginePath);
+                return;
+            }
+
             RoverFixButton.IsEnabled = false;
             RunButton.IsEnabled = false;
             RevertButton.IsEnabled = false;
             BrowseButton.IsEnabled = false;
             try
             {
-                ResourceAssetsLayout.Ensure(AppContext.BaseDirectory, Log);
-                Log("Dedicated Rover Fix started. No general hash replacement or other character fixes will run.");
-                var result = await Task.Run(() => RoverFixFolderProcessor.Apply(folder, Log));
-                Log($"Dedicated Rover Fix summary — INI scanned: {result.IniScanned}, detected: {result.RoverDetected}, fixed: {result.Fixed}, skipped: {result.Skipped}, failed: {result.Failed}.");
-                if (result.Failed > 0)
-                    System.Windows.MessageBox.Show($"Rover Fix finished with {result.Failed} error(s). Check the log before using the mod.", "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Log("Starting dedicated Rust Rover Engine (Moonholder v4.0.3 core).");
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = enginePath,
+                    WorkingDirectory = Path.GetDirectoryName(enginePath)!,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                startInfo.ArgumentList.Add("--path");
+                startInfo.ArgumentList.Add(folder);
+
+                using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+                process.OutputDataReceived += (_, args) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(args.Data))
+                        Dispatcher.BeginInvoke(new Action(() => Log("[Rover Engine] " + args.Data)));
+                };
+                process.ErrorDataReceived += (_, args) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(args.Data))
+                        Dispatcher.BeginInvoke(new Action(() => Log("[Rover Engine] " + args.Data)));
+                };
+
+                if (!process.Start())
+                    throw new InvalidOperationException("Failed to start Woju Rover Engine.");
+
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+                await process.WaitForExitAsync();
+
+                if (process.ExitCode != 0)
+                {
+                    Log($"Rust Rover Engine exited with code {process.ExitCode}.");
+                    System.Windows.MessageBox.Show(
+                        $"Rover Fix failed (engine exit code {process.ExitCode}). Check the log before using the mod.",
+                        "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
                 else
-                    System.Windows.MessageBox.Show($"Rover Fix finished. Fixed: {result.Fixed}; skipped: {result.Skipped}.", "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Information);
+                {
+                    Log("Rust Rover Engine completed successfully.");
+                    System.Windows.MessageBox.Show(
+                        "Rover Fix completed. Review the engine log before using the mod.",
+                        "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
             }
             catch (Exception ex)
             {
-                Log($"Dedicated Rover Fix failed: {ex.Message}");
+                Log($"Rust Rover Engine failed: {ex}");
                 System.Windows.MessageBox.Show(ex.Message, "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
