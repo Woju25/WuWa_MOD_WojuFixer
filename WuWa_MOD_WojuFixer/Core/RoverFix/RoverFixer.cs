@@ -28,6 +28,7 @@ public sealed class RoverFixRequest
     public IReadOnlySet<int> CustomChannelIds { get; init; }=new HashSet<int>();
     public IReadOnlyDictionary<int,IReadOnlyList<ShapeKeyRemapTarget>> ExpressionRemap { get; init; }=new Dictionary<int,IReadOnlyList<ShapeKeyRemapTarget>>();
     public RoverModernChannelShift? ModernChannelShift { get; init; }
+    public int MouthOpenChannel { get; init; } = 44;
     public string IniText { get; init; }="";
     public RoverHairSplitOptions? HairSplitOptions { get; init; }
 }
@@ -220,14 +221,23 @@ public static class RoverFixer
         // uses channel 44 only when source channel 86 exists.
         if (partition is not null && request.Profile.OffsetStride == 12)
         {
-            bool hasAaRemap = request.ExpressionRemap.TryGetValue(22, out var aaTargets) &&
-                aaTargets.Any(t => t.TargetChannel == 44);
             ShapeKeyChannelData? mouthChannel = null;
-            if (hasAaRemap)
+            if (layout == ShapeKeyBufferLayout.Legacy)
             {
-                mouthChannel = extractedLegacyChannels.GetValueOrDefault(22);
-                if (mouthChannel is null && extractedLegacyChannels.ContainsKey(86))
-                    mouthChannel = extractedLegacyChannels.GetValueOrDefault(44);
+                bool hasAaRemap = request.ExpressionRemap.TryGetValue(22, out var aaTargets) &&
+                    aaTargets.Any(t => t.TargetChannel == 44);
+                if (hasAaRemap)
+                {
+                    mouthChannel = extractedLegacyChannels.GetValueOrDefault(22);
+                    if (mouthChannel is null && extractedLegacyChannels.ContainsKey(86))
+                        mouthChannel = extractedLegacyChannels.GetValueOrDefault(44);
+                }
+            }
+            else
+            {
+                // Current Moonholder config declares AA at channel 45 for Rover Male
+                // after the v4.0 insertion; other profiles retain channel 44.
+                mouthChannel = channelMap.GetValueOrDefault(request.MouthOpenChannel);
             }
             if (mouthChannel is not null)
             {
