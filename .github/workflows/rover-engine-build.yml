@@ -1,0 +1,28 @@
+name: Rover Engine Build
+
+on:
+  push:
+    branches: [feature/rover-fixer-port]
+    paths:
+      - "RoverEngine/**"
+      - ".github/workflows/rover-engine-build.yml"
+  pull_request:
+    branches: [feature/rover-fixer-port]
+    paths:
+      - "RoverEngine/**"
+      - ".github/workflows/rover-engine-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Rover Engine
+        run: cargo build --release --manifest-path RoverEngine/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WojuRoverFix-win-x64
+          path: target/release/WojuRoverFix.exe
+          if-no-files-found: error
