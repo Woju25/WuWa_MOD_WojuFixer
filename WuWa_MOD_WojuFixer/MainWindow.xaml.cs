@@ -963,6 +963,44 @@ namespace WuWa_MOD_WojuFixer
                 Log($"Warning: Could not detect character: {ex.Message}");
             }
         }
+        private async void RoverFixButton_Click(object sender, RoutedEventArgs e)
+        {
+            string? folder = FolderTextBox.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            {
+                System.Windows.MessageBox.Show("Please select a valid mod folder first.", "Woju Rover Fix");
+                return;
+            }
+
+            RoverFixButton.IsEnabled = false;
+            RunButton.IsEnabled = false;
+            RevertButton.IsEnabled = false;
+            BrowseButton.IsEnabled = false;
+            try
+            {
+                ResourceAssetsLayout.Ensure(AppContext.BaseDirectory, Log);
+                Log("Dedicated Rover Fix started. No general hash replacement or other character fixes will run.");
+                var result = await Task.Run(() => RoverFixFolderProcessor.Apply(folder, Log));
+                Log($"Dedicated Rover Fix summary — INI scanned: {result.IniScanned}, detected: {result.RoverDetected}, fixed: {result.Fixed}, skipped: {result.Skipped}, failed: {result.Failed}.");
+                if (result.Failed > 0)
+                    System.Windows.MessageBox.Show($"Rover Fix finished with {result.Failed} error(s). Check the log before using the mod.", "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                else
+                    System.Windows.MessageBox.Show($"Rover Fix finished. Fixed: {result.Fixed}; skipped: {result.Skipped}.", "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                Log($"Dedicated Rover Fix failed: {ex.Message}");
+                System.Windows.MessageBox.Show(ex.Message, "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                RoverFixButton.IsEnabled = true;
+                RunButton.IsEnabled = true;
+                RevertButton.IsEnabled = true;
+                BrowseButton.IsEnabled = true;
+            }
+        }
+
         private async void RunButton_Click(object sender, RoutedEventArgs e)
         {
             RunButton.IsEnabled = false;
