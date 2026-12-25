@@ -27,6 +27,7 @@ public sealed class RoverFixRequest
     public IReadOnlySet<int> ForceTransplantChannels { get; init; }=new HashSet<int>();
     public IReadOnlySet<int> CustomChannelIds { get; init; }=new HashSet<int>();
     public IReadOnlyDictionary<int,IReadOnlyList<ShapeKeyRemapTarget>> ExpressionRemap { get; init; }=new Dictionary<int,IReadOnlyList<ShapeKeyRemapTarget>>();
+    public RoverModernChannelShift? ModernChannelShift { get; init; }
     public string IniText { get; init; }="";
     public RoverHairSplitOptions? HairSplitOptions { get; init; }
 }
@@ -184,6 +185,28 @@ public static class RoverFixer
         var extractedLegacyChannels = channelMap.ToDictionary(
             pair => pair.Key,
             pair => CloneChannel(pair.Value, pair.Key));
+        // Moonholder v4.0.3: selected modern Rover Male exports were produced
+        // before the new channel 16 insertion. Shift only the configured range,
+        // preserve custom channels, and never apply this to legacy layouts.
+        if (layout == ShapeKeyBufferLayout.Modern && request.ModernChannelShift is { Delta: not 0 } shift)
+        {
+            var shifted = new Dictionary<int, ShapeKeyChannelData>();
+            foreach (var pair in channelMap)
+            {
+                int channel = pair.Key;
+                if (channel >= shift.FromChannel && channel <= shift.ToChannel &&
+                    !request.CustomChannelIds.Contains(channel))
+                {
+                    int destination = channel + shift.Delta;
+                    if (destination >= 0 && !request.CustomChannelIds.Contains(destination))
+                        shifted[destination] = CloneChannel(pair.Value, destination);
+                }
+                else
+                    shifted[channel] = CloneChannel(pair.Value, channel);
+            }
+            channelMap = shifted;
+            log.Add($"Applied modern ShapeKey channel shift: {shift.FromChannel}..={shift.ToChannel} by {shift.Delta:+#;-#;0}.");
+        }
         // Moonholder applies expression remapping to legacy layouts only.
         // Modern multi-batch layouts already carry authoritative channel placement.
         if(layout==ShapeKeyBufferLayout.Legacy && request.ExpressionRemap.Count>0)
