@@ -1000,7 +1000,7 @@ namespace WuWa_MOD_WojuFixer
                     RedirectStandardError = true
                 };
                 startInfo.ArgumentList.Add("--path");
-                startInfo.ArgumentList.Add(folder);
+                startInfo.ArgumentList.Add(folder);\n                // Moonholder AeroFixer: mode 1 applies the Rover Female TexCoord eye fix.\n                startInfo.ArgumentList.Add("--aero-fix");\n                startInfo.ArgumentList.Add("1");
 
                 using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
                 process.OutputDataReceived += (_, args) =>
