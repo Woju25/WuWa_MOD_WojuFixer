@@ -72,7 +72,7 @@ async fn main() {
 
     let mut options = wuwa_mod_core::FixerOptions::default();
     options.enable_dhash_convert = true;
-    options.enable_texture_override = false;
+    // Enable Moonholder's complete texture/hash adaptation pipeline for Rover profiles.\n    options.enable_texture_override = true;
     options.enable_stable_texture = false;
     options.enable_fix_aemeath_mech = false;
     options.enable_rendering33_fix = false;
