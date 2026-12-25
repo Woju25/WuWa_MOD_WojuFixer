@@ -61,7 +61,7 @@ public static class RoverProfiles
             [RoverProfileId.RoverMale] = new(
                 RoverProfileId.RoverMale, "RoverMale", "RoverMale.skref",
                 RoverRigKind.Male, 1, 4, 12, 64, 0.35f, 0.0f,
-                Set("3ab7c4d1", "f8375eb4", "ec747460", "67650e1c", "b8b24b6c", "b4d222d6"),
+                Set("3ab7c4d1", "f8375eb4", "ec747460", "67650e1c", "b8b24b6c", "b4d222d6", "15397a17", "862a4cf0", "27de4589", "52c1090e", "3b64306a", "e7fdfccc"),
                 [], Set(111, 113, 114, 115, 116), RangeSet((103,116),(127,146)),
                 [
                     Map(["d53c2cc7","c9db8418","e18ca2cc","b22dacf9","8b386efa","1e003b5a","101e8dbb","b8b24b6c","52c1090e","3b64306a"], "15397a17"),
@@ -87,7 +87,7 @@ public static class RoverProfiles
             [RoverProfileId.RoverFemale] = new(
                 RoverProfileId.RoverFemale, "RoverFemale", "RoverFemale.skref",
                 RoverRigKind.Female, 2, 5, 12, 64, 0.35f, 0.0f,
-                Set("ac681fc1", "a0a808af", "3877f0da", "2330a489", "a38211d3", "cfd1b528"),
+                Set("ac681fc1", "a0a808af", "3877f0da", "2330a489", "a38211d3", "cfd1b528", "06fb2903"),
                 [22,23,87,88,103,104,105,106,110,126,131,132,146], Set(111,113,114,115,116), new HashSet<int>(),
                 [
                     Map(["be84b775","e8b5a730","3533a957","bd26f515","06482222","4d3d06a6","25a5716a","680c3e35","2330a489","a38211d3","b7b6abd9"], "06fb2903"),
@@ -99,7 +99,7 @@ public static class RoverProfiles
             [RoverProfileId.FRoverSkin1] = new(
                 RoverProfileId.FRoverSkin1, "FRoverSkin1", "FRoverSkin1.skref",
                 RoverRigKind.Female, 2, 5, 12, 64, 0.35f, 0.0f,
-                Set("82ed6a64", "55089a35", "aa9d9edb", "5ad6ac5d", "c2dc3697"),
+                Set("82ed6a64", "55089a35", "aa9d9edb", "5ad6ac5d", "c2dc3697", "3b03a370"),
                 [22,23,87,88,103,104,106,110,126,131,132,146], Set(111,113,114,115,116), new HashSet<int>(),
                 [
                     Map(["e8b0d332","aa9d9edb","5ad6ac5d"], "3b03a370"),
