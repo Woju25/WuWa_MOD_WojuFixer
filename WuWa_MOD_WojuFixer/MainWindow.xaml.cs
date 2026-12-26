@@ -37,9 +37,15 @@ namespace WuWa_MOD_WojuFixer
             PatchOldIniButton.Foreground = System.Windows.Media.Brushes.White;
             FolderTextBox.Foreground = System.Windows.Media.Brushes.Gray;
             System.Windows.MessageBox.Show(
-                "This version of Woju Fixer is intended for Wuthering Waves up to Game Version 3.8.\n\n" +
-                "Future game updates may introduce new issues that this version cannot fix.\n\n" +
-                "If a mod remains broken after using this fixer, please check YouTube: Woju for the latest fixer version.\n\n" +
+                "This version of Woju Fixer is intended for Wuthering Waves up to Game Version 3.8.
+
+" +
+                "Future game updates may introduce new issues that this version cannot fix.
+
+" +
+                "If a mod remains broken after using this fixer, please check YouTube: Woju for the latest fixer version.
+
+" +
                 "Press OK to continue.",
                 "Woju - WuWa MOD Fixer v3.8.2.0",
                 MessageBoxButton.OK,
@@ -164,9 +170,15 @@ namespace WuWa_MOD_WojuFixer
                     return;
 
                 var answer = System.Windows.MessageBox.Show(
-                    "The mod.ini file appears to use an Ancient WWMI template.\n\n" +
-                    "Updating to the newer template may improve compatibility with Stable Textures injection.\n\n" +
-                    "This is optional. Only patch if textures still look messy after applying Stable Textures.\n\n" +
+                    "The mod.ini file appears to use an Ancient WWMI template.
+
+" +
+                    "Updating to the newer template may improve compatibility with Stable Textures injection.
+
+" +
+                    "This is optional. Only patch if textures still look messy after applying Stable Textures.
+
+" +
                     "Would you like to enable the 'PATCH OLD .ini' button?",
                     "Woju - WWMI Template Update",
                     MessageBoxButton.YesNo,
@@ -309,7 +321,8 @@ namespace WuWa_MOD_WojuFixer
                         // This avoids depending on a later search through the mutated content.
                         var originalShapeCountMatch = Regex.Match(
                             originalContent,
-                            @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r\n]*)?\r?$");
+                            @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r
+]*)?\r?$");
                         if (!originalShapeCountMatch.Success)
                             throw new InvalidDataException("Cannot patch shape keys: original global $shapekey_vertex_count was not found. See DEBUG lines above.");
 
@@ -362,7 +375,13 @@ namespace WuWa_MOD_WojuFixer
                 if (patchedFiles > 0)
                 {
                     System.Windows.MessageBox.Show(
-                        $"Template patch completed.\n\nUpdated files: {patchedFiles}\nSkipped files: {skippedFiles}\nFailed files: {failedFiles}\n\nUpdated sections: [Constants], skeleton command lists, [CommandListTriggerResourceOverrides], [CommandListOverrideSharedResources], [TextureOverrideComponentX], and batch shape-key sections/callbacks.",
+                        $"Template patch completed.
+
+Updated files: {patchedFiles}
+Skipped files: {skippedFiles}
+Failed files: {failedFiles}
+
+Updated sections: [Constants], skeleton command lists, [CommandListTriggerResourceOverrides], [CommandListOverrideSharedResources], [TextureOverrideComponentX], and batch shape-key sections/callbacks.",
                         "Woju - Patch OLD .ini",
                         MessageBoxButton.OK,
                         failedFiles > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -370,7 +389,9 @@ namespace WuWa_MOD_WojuFixer
                 else
                 {
                     System.Windows.MessageBox.Show(
-                        $"No files were updated.\nSkipped: {skippedFiles}\nFailed: {failedFiles}",
+                        $"No files were updated.
+Skipped: {skippedFiles}
+Failed: {failedFiles}",
                         "Woju - Patch OLD .ini",
                         MessageBoxButton.OK,
                         failedFiles > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -380,7 +401,9 @@ namespace WuWa_MOD_WojuFixer
             {
                 Log($"ERROR while preparing Patch OLD .ini: {ex.Message}");
                 System.Windows.MessageBox.Show(
-                    "Failed to prepare the template patch.\n\n" + ex.Message,
+                    "Failed to prepare the template patch.
+
+" + ex.Message,
                     "Woju - Patch OLD .ini",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -391,13 +414,16 @@ namespace WuWa_MOD_WojuFixer
         {
             var match = Regex.Match(
                 content,
-                @"(?ims)^[ \t]*\[Constants\][ \t]*\r?\n(?<body>.*?)(?=^[ \t]*\[|\z)");
+                @"(?ims)^[ \t]*\[Constants\][ \t]*\r?
+(?<body>.*?)(?=^[ \t]*\[|\z)");
 
             if (!match.Success)
                 return "<[Constants] section not found>";
 
             string body = match.Groups["body"].Value;
-            var lines = body.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None)
+            var lines = body.Split(new[] { "\r
+", "
+" }, StringSplitOptions.None)
                 .Where(line => line.IndexOf("shapekey_vertex_count", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                line.IndexOf("shapekey_vertex_offset", StringComparison.OrdinalIgnoreCase) >= 0)
                 .Take(10)
@@ -413,18 +439,23 @@ namespace WuWa_MOD_WojuFixer
 
             var constantsMatch = Regex.Match(
                 content,
-                @"(?ims)^(?<header>[ \t]*\[Constants\][ \t]*\r?\n)(?<body>.*?)(?=^[ \t]*\[|\z)");
+                @"(?ims)^(?<header>[ \t]*\[Constants\][ \t]*\r?
+)(?<body>.*?)(?=^[ \t]*\[|\z)");
 
             if (!constantsMatch.Success)
                 return false;
 
             string body = constantsMatch.Groups["body"].Value;
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
 
             // Read the legacy value from the whole file, then mirror it into batch0.
             var shapeCountMatch = Regex.Match(
                 content,
-                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r\n]*)?\r?$");
+                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r
+]*)?\r?$");
 
             if (!shapeCountMatch.Success)
                 return false;
@@ -441,11 +472,14 @@ namespace WuWa_MOD_WojuFixer
 
             // Remove existing managed declarations first so repeated runs do not duplicate them.
             body = Regex.Replace(body,
-                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_offset_batch\d+[ \t]*=.*(?:\r?\n|$)", string.Empty);
+                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_offset_batch\d+[ \t]*=.*(?:\r?
+|$)", string.Empty);
             body = Regex.Replace(body,
-                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count_batch\d+[ \t]*=.*(?:\r?\n|$)", string.Empty);
+                @"(?im)^[ \t]*global[ \t]+\$shapekey_vertex_count_batch\d+[ \t]*=.*(?:\r?
+|$)", string.Empty);
             body = Regex.Replace(body,
-                @"(?im)^[ \t]*global[ \t]+\$merge_status_id(?:_\d+)?[ \t]*=.*(?:\r?\n|$)", string.Empty);
+                @"(?im)^[ \t]*global[ \t]+\$merge_status_id(?:_\d+)?[ \t]*=.*(?:\r?
+|$)", string.Empty);
 
             var declarations = new List<string>
             {
@@ -459,7 +493,8 @@ namespace WuWa_MOD_WojuFixer
             // Insert after object_detected if present; otherwise append to [Constants].
             var objectDetectedMatch = Regex.Match(
                 body,
-                @"(?im)^[ \t]*global[ \t]+\$object_detected[ \t]*=.*(?:\r?\n|$)");
+                @"(?im)^[ \t]*global[ \t]+\$object_detected[ \t]*=.*(?:\r?
+|$)");
 
             if (objectDetectedMatch.Success)
             {
@@ -468,7 +503,8 @@ namespace WuWa_MOD_WojuFixer
             }
             else
             {
-                body = body.TrimEnd('\r', '\n') + newline + managedDeclarations + newline;
+                body = body.TrimEnd('\r', '
+') + newline + managedDeclarations + newline;
             }
 
             string updatedConstants = constantsMatch.Groups["header"].Value + body;
@@ -490,7 +526,10 @@ namespace WuWa_MOD_WojuFixer
             updatedContent = content;
             summary = string.Empty;
 
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
 
             var componentIds = Regex.Matches(
                     content,
@@ -530,7 +569,10 @@ namespace WuWa_MOD_WojuFixer
             updatedContent = content;
             summary = string.Empty;
 
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
 
             string replacementBody = string.Join(newline, new[]
             {
@@ -579,7 +621,8 @@ namespace WuWa_MOD_WojuFixer
         {
             var headerMatch = Regex.Match(
                 content,
-                $@"(?im)^[ \t]*\[{Regex.Escape(sectionName)}\][ \t]*(?:\r?\n|$)");
+                $@"(?im)^[ \t]*\[{Regex.Escape(sectionName)}\][ \t]*(?:\r?
+|$)");
 
             if (!headerMatch.Success)
                 throw new InvalidDataException($"Section [{sectionName}] was not found.");
@@ -587,7 +630,8 @@ namespace WuWa_MOD_WojuFixer
             int bodyStart = headerMatch.Index + headerMatch.Length;
             var nextSectionMatch = Regex.Match(
                 content.Substring(bodyStart),
-                @"(?im)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:\r?$)");
+                @"(?im)^[ \t]*\[[^\]\r
+]+\][ \t]*(?:\r?$)");
 
             int bodyEnd = nextSectionMatch.Success
                 ? bodyStart + nextSectionMatch.Index
@@ -598,10 +642,14 @@ namespace WuWa_MOD_WojuFixer
             // Keep trailing blank lines and separator comments, e.g. "; Resources: ...".
             var suffixMatch = Regex.Match(
                 originalBody,
-                @"(?ms)(?:^[ \t]*;[^\r\n]*(?:\r?\n|$)|^[ \t]*(?:\r?\n|$))*\z");
+                @"(?ms)(?:^[ \t]*;[^\r
+]*(?:\r?
+|$)|^[ \t]*(?:\r?
+|$))*\z");
 
             string suffix = suffixMatch.Success ? suffixMatch.Value : string.Empty;
-            string normalizedReplacement = replacementBody.TrimEnd('\r', '\n');
+            string normalizedReplacement = replacementBody.TrimEnd('\r', '
+');
             string newBody = normalizedReplacement + newline + suffix;
 
             changed = !string.Equals(originalBody, newBody, StringComparison.Ordinal);
@@ -621,10 +669,15 @@ namespace WuWa_MOD_WojuFixer
             updatedContent = content;
             summary = string.Empty;
 
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
             var sectionMatch = Regex.Match(
                 content,
-                @"(?im)^[ \t]*\[CommandListTriggerResourceOverrides\][ \t]*\r?$\r?\n(?<body>.*?)(?=^[ \t]*\[[^\]\r\n]+\][ \t]*\r?$|\z)",
+                @"(?im)^[ \t]*\[CommandListTriggerResourceOverrides\][ \t]*\r?$\r?
+(?<body>.*?)(?=^[ \t]*\[[^\]\r
+]+\][ \t]*\r?$|\z)",
                 RegexOptions.Singleline);
 
             if (!sectionMatch.Success)
@@ -651,7 +704,8 @@ namespace WuWa_MOD_WojuFixer
             int insertAt;
             var psT7Match = Regex.Match(
                 body,
-                @"(?im)^[ \t]*CheckTextureOverride[ \t]*=[ \t]*ps-t7[ \t]*(?:\r?\n|$)");
+                @"(?im)^[ \t]*CheckTextureOverride[ \t]*=[ \t]*ps-t7[ \t]*(?:\r?
+|$)");
 
             if (psT7Match.Success)
             {
@@ -672,7 +726,8 @@ namespace WuWa_MOD_WojuFixer
             string suffix = body.Substring(insertAt);
 
             if (prefix.Length > 0 &&
-                !prefix.EndsWith("\n", StringComparison.Ordinal) &&
+                !prefix.EndsWith("
+", StringComparison.Ordinal) &&
                 !prefix.EndsWith("\r", StringComparison.Ordinal))
             {
                 prefix += newline;
@@ -695,7 +750,10 @@ namespace WuWa_MOD_WojuFixer
             out string updatedContent,
             out string summary)
         {
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
             string replacementBody = string.Join(newline, new[]
             {
                 "ResourceBypassVB0 = ref vb0",
@@ -735,11 +793,15 @@ namespace WuWa_MOD_WojuFixer
         {
             updatedContent = content;
             summary = string.Empty;
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
 
             var componentMatches = Regex.Matches(
                 content,
-                @"(?im)^[ \t]*\[TextureOverrideComponent(?<id>\d+)\][ \t]*(?:\r?\n|$)");
+                @"(?im)^[ \t]*\[TextureOverrideComponent(?<id>\d+)\][ \t]*(?:\r?
+|$)");
 
             if (componentMatches.Count == 0)
                 throw new InvalidDataException("No [TextureOverrideComponentX] sections were found.");
@@ -751,7 +813,8 @@ namespace WuWa_MOD_WojuFixer
                 int bodyStart = componentMatch.Index + componentMatch.Length;
                 var nextSection = Regex.Match(
                     content.Substring(bodyStart),
-                    @"(?im)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:\r?$)");
+                    @"(?im)^[ \t]*\[[^\]\r
+]+\][ \t]*(?:\r?$)");
                 int bodyEnd = nextSection.Success ? bodyStart + nextSection.Index : content.Length;
                 string body = content.Substring(bodyStart, bodyEnd - bodyStart);
                 string originalBody = body;
@@ -761,7 +824,9 @@ namespace WuWa_MOD_WojuFixer
                 {
                     var indexCountLine = Regex.Match(
                         body,
-                        @"(?im)^[ \t]*match_index_count\s*=\s*[^\r\n]*(?:\r?\n|$)");
+                        @"(?im)^[ \t]*match_index_count\s*=\s*[^\r
+]*(?:\r?
+|$)");
                     if (!indexCountLine.Success)
                         throw new InvalidDataException($"[TextureOverrideComponent{componentId}] has no match_index_count line; refusing to guess where to insert $object_detected.");
 
@@ -772,13 +837,18 @@ namespace WuWa_MOD_WojuFixer
                 // Convert the old local state guard into the per-component merge-status flow.
                 var legacyGuard = Regex.Match(
                     body,
-                    $@"(?ims)^[ \t]*local[ \t]+\$state_id_{componentId}[ \t]*\r?\n[ \t]*if[ \t]+\$state_id_{componentId}[ \t]*!=[ \t]*\$state_id[ \t]*\r?\n(?<block>.*?^[ \t]*endif[ \t]*(?:\r?\n|$))");
+                    $@"(?ims)^[ \t]*local[ \t]+\$state_id_{componentId}[ \t]*\r?
+[ \t]*if[ \t]+\$state_id_{componentId}[ \t]*!=[ \t]*\$state_id[ \t]*\r?
+(?<block>.*?^[ \t]*endif[ \t]*(?:\r?
+|$))");
 
                 if (legacyGuard.Success)
                 {
                     string legacyBlock = legacyGuard.Groups["block"].Value;
-                    var offsetMatch = Regex.Match(legacyBlock, @"(?im)^[ \t]*\$\\WWMIv1\\vg_offset[ \t]*=[ \t]*([^\r\n]+)");
-                    var countMatch = Regex.Match(legacyBlock, @"(?im)^[ \t]*\$\\WWMIv1\\vg_count[ \t]*=[ \t]*([^\r\n]+)");
+                    var offsetMatch = Regex.Match(legacyBlock, @"(?im)^[ \t]*\$\\WWMIv1\\vg_offset[ \t]*=[ \t]*([^\r
+]+)");
+                    var countMatch = Regex.Match(legacyBlock, @"(?im)^[ \t]*\$\\WWMIv1\\vg_count[ \t]*=[ \t]*([^\r
+]+)");
                     if (!offsetMatch.Success || !countMatch.Success)
                         throw new InvalidDataException($"[TextureOverrideComponent{componentId}] has an old state guard but no recognizable vg_offset/vg_count assignments.");
 
@@ -832,13 +902,17 @@ namespace WuWa_MOD_WojuFixer
             updatedContent = content;
             summary = string.Empty;
             string originalContent = content;
-            string newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string newline = content.Contains("\r
+", StringComparison.Ordinal) ? "\r
+" : "
+";
             bool changed = false;
 
             // Capture the mod-specific checksum before renaming/rebuilding the setup command.
             var checksumMatch = Regex.Match(
                 content,
-                @"(?im)^[ \t]*\$\\WWMIv1\\shapekey_checksum(?:_batch0)?[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r\n]*)?\r?$");
+                @"(?im)^[ \t]*\$\\WWMIv1\\shapekey_checksum(?:_batch0)?[ \t]*=[ \t]*(\d+)[ \t]*(?:;[^\r
+]*)?\r?$");
             string checksum = checksumMatch.Success ? checksumMatch.Groups[1].Value : "2305";
 
             // Use the value captured from the original INI before any patch steps ran.
@@ -920,7 +994,8 @@ namespace WuWa_MOD_WojuFixer
             // A legacy variable assignment should not remain anywhere after conversion.
             content = Regex.Replace(
                 content,
-                @"(?im)^[ \t]*\$\\WWMIv1\\shapekey_checksum[ \t]*=.*(?:\r?\n|$)",
+                @"(?im)^[ \t]*\$\\WWMIv1\\shapekey_checksum[ \t]*=.*(?:\r?
+|$)",
                 string.Empty);
 
             updatedContent = content;
@@ -976,8 +1051,11 @@ namespace WuWa_MOD_WojuFixer
             if (!File.Exists(enginePath))
             {
                 System.Windows.MessageBox.Show(
-                    "Woju Rover Engine is not installed. Expected file:\n" + enginePath +
-                    "\n\nBuild RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
+                    "Woju Rover Engine is not installed. Expected file:
+" + enginePath +
+                    "
+
+Build RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
                     "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Log("Rover Engine executable not found: " + enginePath);
                 return;
@@ -1000,7 +1078,10 @@ namespace WuWa_MOD_WojuFixer
                     RedirectStandardError = true
                 };
                 startInfo.ArgumentList.Add("--path");
-                startInfo.ArgumentList.Add(folder);\n                // Moonholder AeroFixer: mode 1 applies the Rover Female TexCoord eye fix.\n                startInfo.ArgumentList.Add("--aero-fix");\n                startInfo.ArgumentList.Add("1");
+                startInfo.ArgumentList.Add(folder);
+                // Moonholder AeroFixer: mode 1 applies the Rover Female TexCoord eye fix.
+                startInfo.ArgumentList.Add("--aero-fix");
+                startInfo.ArgumentList.Add("1");
 
                 using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
                 process.OutputDataReceived += (_, args) =>
@@ -1614,7 +1695,9 @@ namespace WuWa_MOD_WojuFixer
 
                 Log($"Revert completed. {reverted} .ini file(s) reverted; {failedManifests} manifest(s) failed.");
                 System.Windows.MessageBox.Show(
-                    $"Revert completed.\\n{reverted} .ini file(s) reverted.\\nFailed manifests: {failedManifests}",
+                    $"Revert completed.\
+{reverted} .ini file(s) reverted.\
+Failed manifests: {failedManifests}",
                     "Woju",
                     MessageBoxButton.OK,
                     failedManifests > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -1665,7 +1748,9 @@ namespace WuWa_MOD_WojuFixer
             catch (Exception ex)
             {
                 System.Windows.MessageBox.Show(
-                    $"Failed to copy logs.\n\n{ex.Message}",
+                    $"Failed to copy logs.
+
+{ex.Message}",
                     "Woju",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
