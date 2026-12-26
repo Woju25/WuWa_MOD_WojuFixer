@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path WuWa_MOD_WojuFixer/Engines/Rover | Out-Null
-          Copy-Item RoverEngine/target/release/WojuRoverFix.exe WuWa_MOD_WojuFixer/Engines/Rover/
+          Copy-Item RoverEngine/target/release/RoverFix.exe WuWa_MOD_WojuFixer/Engines/Rover/
       - name: Build Woju WPF application
         run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release
       - name: Stage combined application
