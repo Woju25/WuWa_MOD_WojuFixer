@@ -86,11 +86,6 @@ namespace WuWa_MOD_WojuFixer
             // Optional
         }
 
-        private void HighLodStableRadio_Checked(object sender, RoutedEventArgs e)
-        {
-            // Optional
-        }
-
         private void BrowseButton_Click(object sender, RoutedEventArgs e)
         {
             using var dialog = new WinForms.FolderBrowserDialog
@@ -1171,15 +1166,6 @@ namespace WuWa_MOD_WojuFixer
 
                     Log("Mode: Hash Replacement + StableTextures Injection");
                 }
-                else if (HighLodStableRadio.IsChecked == true)
-                {
-                    runHashReplacement = true;
-                    runInvisibleFix = false;
-                    runStableTextures = true;
-                    runHighLod = true;
-
-                    Log("Mode: Hash Replacement + StableTextures + High LOD Injection");
-                }
                 // STEP 1: Rover ShapeKey repair MUST run before global hash migration.
                 // The profile detector relies on original component hashes (for example
                 // Rover Male Regular b8b24b6c). Global hash replacement can migrate those
@@ -1235,100 +1221,6 @@ namespace WuWa_MOD_WojuFixer
             }
             finally
             {
-                RunButton.IsEnabled = true;
-                RevertButton.IsEnabled = true;
-                BrowseButton.IsEnabled = true;
-            }
-        }
-        private void AddDerivedHashButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            AddDerivedHashButton.IsEnabled = false;
-            RunButton.IsEnabled = false;
-            RevertButton.IsEnabled = false;
-            BrowseButton.IsEnabled = false;
-
-            try
-            {
-                string folder = FolderTextBox.Text?.Trim() ?? "";
-
-                if (string.IsNullOrWhiteSpace(folder) ||
-                    !Directory.Exists(folder))
-                {
-                    System.Windows.MessageBox.Show(
-                        "Please select a valid mod folder first.",
-                        "Woju");
-
-                    return;
-                }
-
-                var modIniFiles = Directory
-                    .GetFiles(
-                        folder,
-                        "*.ini",
-                        SearchOption.AllDirectories)
-                    .Where(file =>
-                        !Path.GetFileName(file)
-                            .Contains(
-                                "disabled",
-                                StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
-
-                if (modIniFiles.Length == 0)
-                {
-                    System.Windows.MessageBox.Show(
-                        "No eligible .ini files found in the selected folder.",
-                        "Woju");
-
-                    return;
-                }
-
-                string firstModIni =
-                    File.ReadAllText(modIniFiles[0]);
-
-                string detectedCharacter =
-                    CharacterDetector.DetectCharacterFromModIni(
-                        firstModIni,
-                        _uniqueHashToCharacter);
-
-                if (string.IsNullOrWhiteSpace(detectedCharacter))
-                {
-                    detectedCharacter = "Unknown";
-                }
-
-                Log("========================================");
-                Log("Add Derived Hash");
-                Log($"Mod Detected: {detectedCharacter}");
-                Log("Running Derived Hash Fix...");
-
-                // =========================================================
-                // DERIVED HASH ONLY
-                // =========================================================
-
-                DerivedHashFixer.Apply(
-                    folder,
-                    detectedCharacter,
-                    Log);
-
-                Log("Derived Hash Fix completed.");
-                Log("Add Derived Hash only for Certain Character, Support Woju to update this feature for more Characters");
-
-                System.Windows.MessageBox.Show(
-                    "Add Derived Hash completed successfully.",
-                    "Woju");
-            }
-            catch (Exception ex)
-            {
-                Log("ERROR: " + ex);
-
-                System.Windows.MessageBox.Show(
-                    "Error: " + ex.Message,
-                    "Woju");
-            }
-            finally
-            {
-                AddDerivedHashButton.IsEnabled = true;
                 RunButton.IsEnabled = true;
                 RevertButton.IsEnabled = true;
                 BrowseButton.IsEnabled = true;
