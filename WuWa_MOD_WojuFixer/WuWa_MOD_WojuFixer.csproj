@@ -87,8 +87,8 @@
 
   <!-- Bundled standalone Rust Rover engine. Build/copy this file before publishing. -->
   <ItemGroup>
-    <Content Include="Engines\Rover\WojuRoverFix.exe" Condition="Exists('Engines\Rover\WojuRoverFix.exe')">
-      <Link>Engines\Rover\WojuRoverFix.exe</Link>
+    <Content Include="Engines\Rover\RoverFix.exe" Condition="Exists('Engines\Rover\RoverFix.exe')">
+      <Link>Engines\Rover\RoverFix.exe</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
