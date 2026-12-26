@@ -1051,11 +1051,8 @@ Failed: {failedFiles}",
             if (!File.Exists(enginePath))
             {
                 System.Windows.MessageBox.Show(
-                    "Woju Rover Engine is not installed. Expected file:
-" + enginePath +
-                    "
-
-Build RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
+                    "Woju Rover Engine is not installed. Expected file:\n" + enginePath +
+                    "\n\nBuild RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
                     "Woju Rover Fix", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Log("Rover Engine executable not found: " + enginePath);
                 return;
@@ -1695,9 +1692,7 @@ Build RoverEngine and place WojuRoverFix.exe in Engines\\Rover.",
 
                 Log($"Revert completed. {reverted} .ini file(s) reverted; {failedManifests} manifest(s) failed.");
                 System.Windows.MessageBox.Show(
-                    $"Revert completed.\
-{reverted} .ini file(s) reverted.\
-Failed manifests: {failedManifests}",
+                    $"Revert completed.\n{reverted} .ini file(s) reverted.\nFailed manifests: {failedManifests}",
                     "Woju",
                     MessageBoxButton.OK,
                     failedManifests > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -1748,9 +1743,7 @@ Failed manifests: {failedManifests}",
             catch (Exception ex)
             {
                 System.Windows.MessageBox.Show(
-                    $"Failed to copy logs.
-
-{ex.Message}",
+                    $"Failed to copy logs.\n\n{ex.Message}",
                     "Woju",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
