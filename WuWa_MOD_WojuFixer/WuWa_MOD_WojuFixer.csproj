@@ -43,7 +43,6 @@
   <!-- Image resources -->
   <ItemGroup>
     <Resource Include="4 Transparent.png" />
-    <Resource Include="AnnaBackground.jpg" />
 
     <Resource Include="Hiyuki.jpg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
