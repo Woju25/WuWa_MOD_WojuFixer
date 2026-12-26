@@ -1,4 +1,4 @@
-# Woju Rover Engine
+# RoverFix Engine
 
 Standalone Rust worker launched by the Woju MOD Fixer WPF application.
 
@@ -11,7 +11,7 @@ The engine currently consumes Moonholder's `wuwa-mod-core` at the pinned upstrea
 - Upstream package version: 4.0.3
 - License: GPL-3.0
 
-The pinned upstream core is used as the implementation source; this wrapper filters the configuration to Rover profiles and disables unrelated optional fixes. Aero Eye Fix is intentionally disabled.
+The pinned upstream core is used as the implementation source; this wrapper filters the configuration to Rover profiles and disables unrelated optional fixes. Rover Aero Eyes fixes are enabled through Moonholder's AeroFixer modes.
 
 ## Build
 
@@ -24,13 +24,13 @@ cargo build --release --manifest-path RoverEngine/Cargo.toml
 Output:
 
 ```text
-target/release/WojuRoverFix.exe
+target/release/RoverFix.exe
 ```
 
 Copy the executable to:
 
 ```text
-Engines/Rover/WojuRoverFix.exe
+Engines/Rover/RoverFix.exe
 ```
 
 The WPF application's dedicated **Rover Fix** button launches this executable invisibly and streams its JSON event output into the existing log.
@@ -38,8 +38,8 @@ The WPF application's dedicated **Rover Fix** button launches this executable in
 ## Usage
 
 ```powershell
-WojuRoverFix.exe --path "D:\\WWMI\\Mods\\Some Rover Mod"
-WojuRoverFix.exe --path "D:\\WWMI\\Mods\\Some Rover Mod" --dry-run
+RoverFix.exe --path "D:\\WWMI\\Mods\\Some Rover Mod"
+RoverFix.exe --path "D:\\WWMI\\Mods\\Some Rover Mod" --dry-run
 ```
 
 The engine emits newline-delimited JSON event records and a final JSON report to stdout. Diagnostic logs are written to stderr.
