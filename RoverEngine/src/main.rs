@@ -44,7 +44,7 @@ fn parse_args() -> Result<(PathBuf, bool, u8), String> {
                 aero_fix_mode = value.parse::<u8>().map_err(|_| "--aero-fix requires 0, 1, or 2")?;
                 if aero_fix_mode > 2 { return Err("--aero-fix requires 0, 1, or 2".into()); }
             },
-            "--help" | "-h" => return Err("Usage: WojuRoverFix.exe --path <MOD_FOLDER> [--dry-run] [--aero-fix 0|1|2]".into()),
+            "--help" | "-h" => return Err("Usage: RoverFix.exe --path <MOD_FOLDER> [--dry-run] [--aero-fix 0|1|2]".into()),
             _ => return Err(format!("Unknown argument: {arg}")),
         }
     }
