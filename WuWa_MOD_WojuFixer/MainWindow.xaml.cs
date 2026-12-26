@@ -971,7 +971,7 @@ namespace WuWa_MOD_WojuFixer
                 System.Windows.MessageBox.Show("Please select a valid mod folder first.", "Woju Rover Fix");
                 return;
             }
-            string enginePath = Path.Combine(AppContext.BaseDirectory, "Engines", "Rover", "WojuRoverFix.exe");
+            string enginePath = Path.Combine(AppContext.BaseDirectory, "Engines", "Rover", "RoverFix.exe");
             if (!File.Exists(enginePath))
             {
                 System.Windows.MessageBox.Show("Woju Rover Engine was not found:\n" + enginePath, "Woju Rover Fix");
