@@ -21,10 +21,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build Rover Engine
         run: cargo build --release --manifest-path RoverEngine/Cargo.toml
-      - name: Build Woju WPF application
-        run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release
+      - name: Stage engine for Woju MOD Fixer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package/Engines/Rover | Out-Null
+          Copy-Item RoverEngine/target/release/WojuRoverFix.exe package/Engines/Rover/
+          Copy-Item RoverEngine/README.md package/
       - uses: actions/upload-artifact@v4
         with:
           name: WojuRoverFix-win-x64
-          path: RoverEngine/target/release/WojuRoverFix.exe
+          path: package/**
           if-no-files-found: error
