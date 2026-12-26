@@ -21,7 +21,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build Rover Engine
         run: cargo build --release --manifest-path RoverEngine/Cargo.toml
-      - uses: actions/upload-artifact@v4
+      - name: Build Woju WPF application\n        run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release\n      - uses: actions/upload-artifact@v4
         with:
           name: WojuRoverFix-win-x64
           path: RoverEngine/target/release/WojuRoverFix.exe
