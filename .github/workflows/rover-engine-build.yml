@@ -1,15 +1,17 @@
-name: Rover Engine Build
+name: Rover Engine Build + WPF Package
 
 on:
   push:
     branches: [feature/rover-fixer-port]
     paths:
       - "RoverEngine/**"
+      - "WuWa_MOD_WojuFixer/**"
       - ".github/workflows/rover-engine-build.yml"
   pull_request:
     branches: [feature/rover-fixer-port]
     paths:
       - "RoverEngine/**"
+      - "WuWa_MOD_WojuFixer/**"
       - ".github/workflows/rover-engine-build.yml"
   workflow_dispatch:
 
@@ -17,28 +19,51 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Build Rover Engine
-        run: cargo build --release --manifest-path RoverEngine/Cargo.toml
-      - name: Stage engine into WPF project
+
+      - name: Build RoverFix engine
+        run: cargo build --release --target x86_64-pc-windows-msvc --manifest-path RoverEngine/Cargo.toml
+
+      - name: Stage RoverFix into WPF project
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path WuWa_MOD_WojuFixer/Engines/Rover | Out-Null
-          Copy-Item RoverEngine/target/release/RoverFix.exe WuWa_MOD_WojuFixer/Engines/Rover/
-      - name: Build Woju WPF application
-        run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release
-      - name: Stage combined application
+          $engine = "RoverEngine/target/x86_64-pc-windows-msvc/release/RoverFix.exe"
+          if (!(Test-Path $engine)) { throw "RoverFix engine output not found: $engine" }
+          New-Item -ItemType Directory -Force -Path "WuWa_MOD_WojuFixer/Engines/Rover" | Out-Null
+          Copy-Item $engine "WuWa_MOD_WojuFixer/Engines/Rover/RoverFix.exe" -Force
+
+      - name: Restore WPF application
+        run: dotnet restore WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --runtime win-x64
+
+      - name: Build WPF application
+        run: dotnet build WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --runtime win-x64 --no-restore
+
+      - name: Publish combined Woju MOD Fixer + RoverFix
+        run: dotnet publish WuWa_MOD_WojuFixer/WuWa_MOD_WojuFixer.csproj --configuration Release --runtime win-x64 --no-restore --self-contained false --output artifacts/rover-fixer-test-10
+
+      - name: Verify packaged RoverFix
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item WuWa_MOD_WojuFixer/bin/Release/net8.0-windows7.0/* package/ -Recurse -Force
-          Copy-Item RoverEngine/README.md package/
-      - uses: actions/upload-artifact@v4
+          $engine = "artifacts/rover-fixer-test-10/Engines/Rover/RoverFix.exe"
+          if (!(Test-Path $engine)) { throw "Packaged RoverFix.exe is missing from final application output." }
+          $info = Get-Item $engine
+          Write-Host "Verified packaged RoverFix.exe ($($info.Length) bytes)."
+
+      - name: Upload Test 10 combined build
+        uses: actions/upload-artifact@v4
         with:
-          name: WojuRoverFix-win-x64
-          path: package/**
+          name: Woju-Rover-Fixer-Test-10
+          path: artifacts/rover-fixer-test-10/
           if-no-files-found: error
+          retention-days: 14
