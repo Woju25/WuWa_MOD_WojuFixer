@@ -185,6 +185,8 @@ Log("Woju Launcher v1.0 ready.");
         {
             try
             {
+                ModPreviewImage.Source = null;
+                PreviewPlaceholder.Visibility = Visibility.Visible;
                 ModNameText.Text = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
                 var iniFiles = Directory.GetFiles(folder, "*.ini", SearchOption.AllDirectories)
                     .Where(file => !Path.GetFileName(file).Contains("disabled", StringComparison.OrdinalIgnoreCase))
@@ -226,6 +228,7 @@ Log("Woju Launcher v1.0 ready.");
                     bitmap.UriSource = new Uri(images[0]);
                     bitmap.EndInit();
                     ModPreviewImage.Source = bitmap;
+                    PreviewPlaceholder.Visibility = Visibility.Collapsed;
                 }
             }
             catch (Exception ex)
@@ -272,7 +275,7 @@ Log("Woju Launcher v1.0 ready.");
             if (result == WinForms.DialogResult.OK && Directory.Exists(dialog.SelectedPath))
             {
                 FolderTextBox.Text = dialog.SelectedPath;
-                FolderTextBox.Foreground = System.Windows.Media.Brushes.Black;
+                FolderTextBox.Foreground = System.Windows.Media.Brushes.White;
                 UpdateModInformation(dialog.SelectedPath);
                 FixStatusText.Text = "Ready to Fix";
                 FixStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(145, 230, 111));
