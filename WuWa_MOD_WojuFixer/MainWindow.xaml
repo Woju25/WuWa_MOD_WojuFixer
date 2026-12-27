@@ -238,7 +238,10 @@
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Mod Preview" FontSize="19" FontWeight="Bold" Margin="2,0,0,12"/>
                             <Border Grid.Row="1" Background="#100E18" CornerRadius="10" ClipToBounds="True" BorderBrush="#463858" BorderThickness="1">
-                                <Image x:Name="ModPreviewImage" Source="Hiyuki.jpg" Stretch="UniformToFill"/>
+                                <Grid>
+                                    <Image x:Name="ModPreviewImage" Stretch="UniformToFill"/>
+                                    <TextBlock x:Name="PreviewPlaceholder" Text="Select a mod folder to preview its image" Foreground="#9D94AA" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18"/>
+                                </Grid>
                             </Border>
                             <StackPanel Grid.Row="2" Margin="0,14,0,0">
                                 <TextBlock Text="Mod Information" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
