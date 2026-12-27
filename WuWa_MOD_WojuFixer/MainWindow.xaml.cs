@@ -36,7 +36,7 @@ namespace WuWa_MOD_WojuFixer
             PatchOldIniButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(69, 69, 69));
             PatchOldIniButton.Foreground = System.Windows.Media.Brushes.White;
             FolderTextBox.Foreground = System.Windows.Media.Brushes.Gray;
-Log("Woju Launcher v4.0.1.5 ready.");
+Log("Woju Launcher v1.0 ready.");
 
             // Normalize external resource layout before loading databases.
             try
