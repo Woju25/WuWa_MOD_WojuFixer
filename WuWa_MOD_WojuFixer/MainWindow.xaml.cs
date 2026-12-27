@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using WuWa_MOD_WojuFixer.Core;
 using WuWa_MOD_WojuFixer.Core.RoverFix;
