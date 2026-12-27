@@ -1,67 +1,175 @@
-﻿<Window x:Class="WuWa_MOD_WojuFixer.MainWindow"
+<Window x:Class="WuWa_MOD_WojuFixer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Woju Launcher v1.0"
         Height="900" Width="1500" MinHeight="760" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
         Icon="Woju.ico"
-        Opacity="0.995">
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        FontFamily="Segoe UI">
 
     <Window.Resources>
-        <!-- Rounded-rectangle style for all buttons -->
-        <Style TargetType="Button">
+        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#11101A"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#0D0C14"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#191624"/>
+        <SolidColorBrush x:Key="PanelAltBrush" Color="#211C2D"/>
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F6F2FA"/>
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#B8B1C5"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#D9B66F"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#21180A"/>
+        <SolidColorBrush x:Key="PanelBorderBrush" Color="#514267"/>
+
+        <Style x:Key="NavButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="#55000000"/>
-            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                SnapsToDevicePixels="True">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              Margin="{TemplateBinding Padding}"
-                                              RecognizesAccessKey="True"
-                                              SnapsToDevicePixels="True"/>
+                        <Border x:Name="NavBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#AAFFFFFF"/>
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.9"/>
+                                <Setter TargetName="NavBorder" Property="Background" Value="#30283D"/>
+                                <Setter TargetName="NavBorder" Property="BorderBrush" Value="#67547E"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.75"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.55"/>
+                                <Setter TargetName="NavBorder" Property="Opacity" Value="0.78"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="TabControl"><Setter Property="Background" Value="#11121B"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8"/></Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="#E7E2D8"/><Setter Property="Background" Value="#20232B"/><Setter Property="Padding" Value="24,13"/><Setter Property="Margin" Value="4,4,4,10"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="TabBorder" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" BorderBrush="#393541" BorderThickness="1"><ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="#3A3325"/><Setter TargetName="TabBorder" Property="BorderBrush" Value="#D5B66F"/><Setter Property="Foreground" Value="#F0D99E"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabBorder" Property="BorderBrush" Value="#8C78B8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="18"/>
         </Style>
 
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+            <Setter Property="BorderBrush" Value="#F1D28B"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PrimaryBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="PrimaryBorder" Property="Opacity" Value="0.9"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="PrimaryBorder" Property="Opacity" Value="0.75"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="PrimaryBorder" Property="Opacity" Value="0.45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+        </Style>
     </Window.Resources>
 
-    <Window.Foreground>
-        <ImageBrush/>
-    </Window.Foreground>
+    <Grid x:Name="MainRoot" Background="{DynamicResource AppBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="238"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-    <Window.Background><SolidColorBrush Color="#11121B"/></Window.Background>
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="#342B45" BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-    <TabControl>
-<TabItem Header="Woju Mods Feed">
+                <StackPanel Grid.Row="0" Margin="18,22,18,26">
+                    <Border Width="48" Height="48" CornerRadius="13" Background="#30243D" BorderBrush="#A98B55" BorderThickness="1" HorizontalAlignment="Left">
+                        <TextBlock Text="W" FontSize="31" FontWeight="Bold" Foreground="#F0C96F" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Woju Mods" FontSize="18" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBlock Text="WuWa Modding Creator" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Margin="12,0">
+                    <Button x:Name="NavHomeButton" Style="{StaticResource NavButtonStyle}" Content="⌂    Home" Tag="Home" Click="NavigatePage_Click"/>
+                    <Button x:Name="NavFeedButton" Style="{StaticResource NavButtonStyle}" Content="▣    Woju Mods Feed" Tag="Feed" Click="NavigatePage_Click"/>
+                    <Button x:Name="NavFixButton" Style="{StaticResource NavButtonStyle}" Content="⚒    Woju Mods Fix" Tag="Fix" Click="NavigatePage_Click" Background="#3B3020" BorderBrush="#D9B66F" Foreground="#F4D894"/>
+                    <Button x:Name="NavCommissionButton" Style="{StaticResource NavButtonStyle}" Content="♧    Commission" Tag="Commission" Click="NavigatePage_Click"/>
+                    <Border Height="1" Background="#40364F" Margin="8,16"/>
+                    <Button x:Name="NavSettingsButton" Style="{StaticResource NavButtonStyle}" Content="⚙    Settings" Tag="Settings" Click="NavigatePage_Click"/>
+                    <Button x:Name="NavAboutButton" Style="{StaticResource NavButtonStyle}" Content="ⓘ    About" Tag="About" Click="NavigatePage_Click"/>
+                </StackPanel>
+
+                <Border Grid.Row="2" Margin="12" Padding="12" CornerRadius="12" Background="#1C1727" BorderBrush="#443650" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="Support Woju Mods ♡" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Like, comment, and subscribe on YouTube!" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" Margin="0,5,0,0"/>
+                        <Button Content="Visit YouTube Channel" Margin="0,10,0,0" Padding="8,6" Background="#D9B66F" Foreground="#21180A" FontWeight="Bold" Click="BrowseWojuModsButton_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main content -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="112"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="34"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" ClipToBounds="True">
+                <Border Background="#211B30"/>
+                <Image Source="Hiyuki.jpg" Stretch="UniformToFill" Opacity="0.22" HorizontalAlignment="Right" Width="650"/>
+                <Border Background="#351C1420"/>
+                <StackPanel VerticalAlignment="Center" Margin="28,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Woju Mods Fixer" FontSize="30" FontWeight="Bold"/>
+                        <Border Background="#2B2337" BorderBrush="#D9B66F" BorderThickness="1" CornerRadius="12" Padding="10,3" Margin="14,3,0,0">
+                            <TextBlock Text="v4.0.1.5" Foreground="#F0D58D" FontSize="13" FontWeight="Bold"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Fix and maintain your Wuthering Waves mods easily." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" Margin="1,5,0,0"/>
+                </StackPanel>
+                <Border VerticalAlignment="Bottom" Height="1" Background="#59466D"/>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="20,18,20,14">
+                <!-- Home -->
+                <Grid x:Name="HomePage" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="720">
+                        <TextBlock Text="WELCOME TO WOJU UNIVERSE" Foreground="#D9B66F" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Your tools. One launcher." FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10"/>
+                        <TextBlock Text="Access Woju Mods utilities, updates, and services from one place." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+                        <Button Content="Open Woju Mods Fix" Style="{StaticResource PrimaryButtonStyle}" Padding="28,15" Margin="0,28,0,0" Tag="Fix" Click="NavigatePage_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Woju Mods Feed -->
+                <Grid x:Name="FeedPage" Visibility="Collapsed">
+                    
 <Grid Margin="18" Background="#11121B">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 <Border Grid.Row="0" CornerRadius="16" Padding="28" Margin="0,0,0,16" Background="#252331" BorderBrush="#66563A" BorderThickness="1"><Grid><StackPanel><TextBlock Text="WOJU MODS" Foreground="#D5B66F" FontSize="13" FontWeight="Bold"/><TextBlock Text="Custom outfit for your WuWa Resonators, play WuWa like never before." Foreground="#F4F0E8" FontSize="25" FontWeight="SemiBold" Margin="0,8,0,5"/><TextBlock Text="Latest releases · Mod showcases · Tutorials · Updates" Foreground="#B9B4C2" FontSize="14"/></StackPanel><Button Content="Open YouTube Channel  ↗" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="18,10" Background="#D5B66F" Foreground="#171717" Click="BrowseWojuModsButton_Click"/></Grid></Border>
@@ -71,355 +179,203 @@
 <Border Background="#20232B" CornerRadius="12" Padding="16" Margin="5"><StackPanel><Border Background="#302B38" Height="145" CornerRadius="8"><TextBlock Text="VIDEO THUMBNAIL" Foreground="#AAA2B4" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Mod Updates" Foreground="#F4F0E8" FontWeight="SemiBold" FontSize="16" Margin="0,12,0,4"/><TextBlock Text="Release notes and new character outfits will be featured here." Foreground="#A9A4B0" TextWrapping="Wrap"/></StackPanel></Border>
 <Border Background="#20232B" CornerRadius="12" Padding="16" Margin="5"><StackPanel><Border Background="#302B38" Height="145" CornerRadius="8"><TextBlock Text="VIDEO THUMBNAIL" Foreground="#AAA2B4" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Guides &amp; Tutorials" Foreground="#F4F0E8" FontWeight="SemiBold" FontSize="16" Margin="0,12,0,4"/><TextBlock Text="Helpful guides for installing and using Woju Mods." Foreground="#A9A4B0" TextWrapping="Wrap"/></StackPanel></Border>
 </UniformGrid></ScrollViewer></Grid>
-</TabItem>
-<TabItem Header="Woju Mods Fix">
-<Grid Margin="14">
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="653*"/>
-            <ColumnDefinition Width="39*"/>
-            <ColumnDefinition Width="100*"/>
-        </Grid.ColumnDefinitions>
+                </Grid>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+                <!-- Woju Mods Fix -->
+                <Grid x:Name="FixPage" Visibility="Visible">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.55*"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
 
-        <!-- Folder selection -->
-        <Grid Grid.Row="1"
-              Margin="0,0,0,10"
-              Grid.ColumnSpan="3">
+                    <Grid Grid.Column="0" Margin="0,0,14,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="5*"/>
-                <ColumnDefinition Width="9*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <TextBox x:Name="FolderTextBox"
-                     IsReadOnly="True"
-                     Height="30"
-                     VerticalContentAlignment="Center"
-                     Padding="8,0,8,0"
-                     BorderThickness="0"
-                     Margin="0,0,10,0"
-                     Text="Browse and select your WuWa mod folder..."
-                     Grid.ColumnSpan="2"
-                     Background="#FFCF7EFF"
-                     FontWeight="Bold"
-                     Foreground="White">
-                <TextBox.Template>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border Background="{TemplateBinding Background}"
-                                CornerRadius="7"
-                                SnapsToDevicePixels="True">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center"
-                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Select Mod Folder" FontSize="21" FontWeight="Bold"/>
+                                </StackPanel>
+                                <TextBlock Text="Choose the mod folder you want to fix." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,14"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                    <TextBox x:Name="FolderTextBox" Grid.Column="0" Height="44" IsReadOnly="True" VerticalContentAlignment="Center" Padding="12,0" Background="#241E32" Foreground="#F6F2FA" BorderBrush="#5C4A73" BorderThickness="1" FontSize="13" Text="Browse and select your mod folder..." />
+                                    <Button x:Name="BrowseButton" Grid.Column="1" Content="📁" Margin="8,0,0,0" Height="44" Background="#D9B66F" Foreground="#21180A" FontSize="18" FontWeight="Bold" Click="BrowseButton_Click"/>
+                                </Grid>
+                                <Button x:Name="RunButton" Content="▶   Fix Mod" Style="{StaticResource PrimaryButtonStyle}" Height="68" Margin="0,20,0,0" Click="RunButton_Click" FontSize="23"/>
+                                <CheckBox x:Name="StableTexturesCheckBox" Content="Apply Stable Textures" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14" FontWeight="SemiBold" Margin="2,15,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Stable Textures will be applied after the normal fixing process." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="22,3,0,0"/>
+                            </StackPanel>
                         </Border>
-                    </ControlTemplate>
-                </TextBox.Template>
-            </TextBox>
 
-            <Button x:Name="BrowseButton"
-                    Grid.Column="2"
-                    Content="Browse..."
-                    Width="120"
-                    Height="30"
-                    Click="BrowseButton_Click"
-                    Background="White"
-                    FontWeight="Bold"/>
+                        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="●" Foreground="#71D65A" FontSize="25" Margin="0,0,14,0"/>
+                                <StackPanel>
+                                    <TextBlock x:Name="FixStatusText" Text="Ready to Fix" Foreground="#91E66F" FontSize="17" FontWeight="Bold"/>
+                                    <TextBlock x:Name="FixStatusDetail" Text="Select a mod folder and click Fix Mod to begin." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
-        </Grid>
+                        <Expander Grid.Row="2" Header="Process Log" Foreground="{DynamicResource PrimaryTextBrush}" IsExpanded="False" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Padding="8">
+                            <RichTextBox x:Name="LogTextBox" IsReadOnly="True" Height="180" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Padding="8" Background="#100E18" Foreground="#F6F2FA" BorderBrush="#43364F" IsDocumentEnabled="False"/>
+                        </Expander>
+                    </Grid>
 
-        <!-- Injection mode -->
-        <Border Grid.Row="2"
-                Grid.ColumnSpan="3"
-                Margin="0,0,0,10"
-                Padding="10,8"
-                Background="#BFFFFFFF"
-                BorderBrush="#80FFFFFF"
-                BorderThickness="1"
-                CornerRadius="8">
-            <StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Mod Preview" FontSize="19" FontWeight="Bold" Margin="2,0,0,12"/>
+                            <Border Grid.Row="1" Background="#100E18" CornerRadius="10" ClipToBounds="True" BorderBrush="#463858" BorderThickness="1">
+                                <Image x:Name="ModPreviewImage" Source="Hiyuki.jpg" Stretch="UniformToFill"/>
+                            </Border>
+                            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                                <TextBlock Text="Mod Information" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <TextBlock Text="Mod Name" Foreground="{DynamicResource SecondaryTextBrush}" Grid.Row="0"/>
+                                    <TextBlock Text=":" Grid.Column="1" Grid.Row="0"/>
+                                    <TextBlock x:Name="ModNameText" Text="—" Grid.Column="2" Grid.Row="0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Mod For" Foreground="{DynamicResource SecondaryTextBrush}" Grid.Row="1" Margin="0,7,0,0"/>
+                                    <TextBlock Text=":" Grid.Column="1" Grid.Row="1" Margin="0,7,0,0"/>
+                                    <TextBlock x:Name="ModForText" Text="—" Grid.Column="2" Grid.Row="1" Margin="0,7,0,0"/>
+                                    <TextBlock Text="Mod Author" Foreground="{DynamicResource SecondaryTextBrush}" Grid.Row="2" Margin="0,7,0,0"/>
+                                    <TextBlock Text=":" Grid.Column="1" Grid.Row="2" Margin="0,7,0,0"/>
+                                    <TextBlock x:Name="ModAuthorText" Text="—" Grid.Column="2" Grid.Row="2" Margin="0,7,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
 
-                <TextBlock Text="Fixing mode (choose one):"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,6"
-                       Foreground="Black"/>
-
-                <RadioButton x:Name="InjectionNoneRadio"
-                         GroupName="FixingMode"
-                         Content="Hash Update - For Character Menu Fix"
-                         IsChecked="True"
-                         Margin="0,0,0,6"
-                         FontWeight="SemiBold"
-                         Background="White"
-                         BorderBrush="#FF757575"
-                         Foreground="Black"/>
-
-                <RadioButton x:Name="InvisibleFixRadio"
-                         GroupName="FixingMode"
-                         Content="Invisibility Fix"
-                         Margin="0,0,0,6"
-                         FontWeight="SemiBold"
-                         Background="White"
-                         BorderBrush="#FF757575"
-                         Foreground="Black"/>
-
-                <RadioButton x:Name="StableTexturesRadio"
-                         GroupName="FixingMode"
-                         Content="StableTextures (Need Latest RabbitFX) - For Menu and Open World Fix"
-                         Margin="0,0,0,6"
-                         FontWeight="SemiBold"
-                         Background="White"
-                         BorderBrush="#FF757575"
-                         Checked="StableTexturesRadio_Checked"
-                         Foreground="Black">
-
-                    <RadioButton.ToolTip>
-                        <ToolTip Placement="Mouse"
-                             MaxWidth="520">
-
-                            <TextBlock TextWrapping="Wrap">
-For Now StableTextures Injection Can Only Work For :
-🔴 Female
-Aemeath, Augusta, Cantarella, Carlotta, Cartethyia &amp; Fleurdelys, Chisa, Galbrena, Iuno, Lucilla, Lupa, Lynae, Mornye, Phrolova, Rover (F), Shorekeeper, Zani.
-🔵 Male
-Rover (M), Qiuyuan, Xiangli Yao
-                            </TextBlock>
-
-                        </ToolTip>
-                    </RadioButton.ToolTip>
-
-                </RadioButton>
-
-
-
-            </StackPanel>
-        </Border>
-
-        <!-- Link buttons -->
-        <Grid Grid.Row="4"
-              Grid.ColumnSpan="3"
-              Margin="0,0,0,10">
-
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Frosted-glass panel behind the upper action buttons -->
-            <Border Grid.ColumnSpan="2"
-                    Background="#BFFFFFFF"
-                    BorderBrush="#80FFFFFF"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Margin="0,-8,0,-8"
-                    IsHitTestVisible="False"/>
-
-            <StackPanel Grid.Column="0"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Left">
-
-                <Button x:Name="BrowseWojuModsButton"
-                        Content="Browse Woju Mods"
-                        MinWidth="160"
-                        Height="30"
-                        Padding="12,6"
-                        Margin="0,0,8,0"
-                        Click="BrowseWojuModsButton_Click"
-                        Background="#FFCF7EFF"
-                        FontFamily="Arial Black"
-                        Foreground="White">
-
-                    <Button.Effect>
-                        <DropShadowEffect/>
-                    </Button.Effect>
-
-                </Button>
-
-                <Button x:Name="DownloadRabbitFxButton"
-                        Content="Download Latest RabbitFX"
-                        MinWidth="210"
-                        Height="30"
-                        Padding="12,6"
-                        Margin="0,0,8,0"
-                        Click="DownloadRabbitFxButton_Click"
-                        Background="White"
-                        Width="140"/>
-
-                <Button x:Name="TopUpWuWaButton"
-                        Content="WuWa Top-Up (28% Off)"
-                        MinWidth="170"
-                        Height="30"
-                        Padding="12,6"
-                        Margin="0,0,8,0"
-                        Click="TopUpWuWaButton_Click"
-                        Background="#FFFFF900"
-                        FontWeight="Bold"/>
-
-                <Button x:Name="WojuKofiButton"
-                        Content="Woju Ko-fi"
-                        MinWidth="120"
-                        Height="30"
-                        Padding="12,6"
-                        Click="WojuKofiButton_Click"
-                        Background="White"/>
-
-            </StackPanel>
-
-            <Button x:Name="PatchOldIniButton"
-                    Grid.Column="1"
-                    Content="Patch OLD .ini"
-                    Width="130"
-                    Height="30"
-                    Margin="10,0,0,0"
-                    Click="PatchOldIniButton_Click"
-                    Background="#FFCF7EFF"
-                    FontWeight="Bold"
-                    Foreground="White"
-                    HorizontalAlignment="Right"/>
-
-        </Grid>
-
-        <!-- LOG -->
-        <GroupBox Grid.Row="5"
-                  Header="Log"
-                  Grid.ColumnSpan="3">
-
-            <Grid>
-
-                <RichTextBox x:Name="LogTextBox"
-                             IsReadOnly="True"
-                             VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Auto"
-                             FontFamily="Consolas"
-                             FontSize="12"
-                             Padding="8"
-                             Background="#CC111111"
-                             Foreground="White"
-                             BorderBrush="#FF444444"
-                             IsDocumentEnabled="False"/>
-
-            </Grid>
-
-        </GroupBox>
-
-        <!-- Bottom buttons -->
-        <Grid Grid.Row="6"
-              Margin="0,12,0,0"
-              Grid.ColumnSpan="3">
-
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Frosted-glass panel behind the bottom action buttons -->
-            <Border Grid.ColumnSpan="6"
-                    Background="#BFFFFFFF"
-                    BorderBrush="#80FFFFFF"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Margin="0,-8,0,-8"
-                    IsHitTestVisible="False"/>
-
-            <!-- Run Fix -->
-            <Button x:Name="RunButton"
-                    Grid.Column="0"
-                    Content="Run Fix"
-                    Width="120"
-                    Height="34"
-                    Click="RunButton_Click"
-                    Background="#FFCF7EFF"
-                    FontWeight="Bold" Foreground="White"/>
-
-
-
-            <!-- Revert -->
-            <Button x:Name="RevertButton"
-                    Grid.Column="1"
-                    Content="Revert"
-                    Width="120"
-                    Height="34"
-                    Margin="10,0,0,0"
-                    Click="RevertButton_Click"
-                    Background="#FFCF7EFF"
-                    FontWeight="Bold" Foreground="White"/>
-
-            <!-- Clear Log -->
-            <Button x:Name="ClearLogButton"
-                    Grid.Column="2"
-                    Content="Clear Log"
-                    Width="120"
-                    Height="34"
-                    Margin="10,0,0,0"
-                    Click="ClearLogButton_Click"
-                    Background="White"
-                    FontWeight="Bold"/>
-
-            <!-- Dedicated Rover Fix -->
-            <Button x:Name="RoverFixButton"
-                    Grid.Column="3"
-                    Content="Rover Fix"
-                    Width="110"
-                    Height="34"
-                    Margin="10,0,0,0"
-                    Click="RoverFixButton_Click"
-                    Background="#FF6B83B5"
-                    FontWeight="Bold"
-                    Foreground="White"/>
-
-            <!-- Copy Logs -->
-            <Button x:Name="CopyLogButton"
-                    Grid.Column="4"
-                    Content="Copy Logs"
-                    Width="120"
-                    Height="34"
-                    Margin="10,0,0,0"
-                    Click="CopyLogButton_Click"
-                    Background="#FFCF7EFF"
-                    FontWeight="Bold" Foreground="White"/>
-
-            <!-- Author -->
-            <StackPanel Grid.Column="6"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center">
-
-                <TextBlock Foreground="Black"
-                           Text="Author: Woju"
-                           Margin="0,0,12,0"/>
-
-                <TextBlock Foreground="#FFCF7EFF"
-                           Text="- Woju Fixer v4.0.1.5"/>
-
-            </StackPanel>
-
-        </Grid>
-
-</Grid>
-</TabItem>
-<TabItem Header="Commission">
+                <!-- Commission -->
+                <Grid x:Name="CommissionPage" Visibility="Collapsed">
+                    
 <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="24" Background="#11121B"><Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.5*"/></Grid.ColumnDefinitions>
 <StackPanel Grid.Column="0" Margin="0,0,18,0"><TextBlock Text="CUSTOM MOD COMMISSION" Foreground="#D5B66F" FontSize="13" FontWeight="Bold"/><TextBlock Text="Bring your idea to life." Foreground="#F4F0E8" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,10"/><TextBlock Text="Choose a service, review the terms, then send your project details through Discord." Foreground="#B9B4C2" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,20"/>
 <Border Background="#20232B" CornerRadius="12" Padding="18" Margin="0,0,0,12"><StackPanel><TextBlock Text="PORTING SERVICES" Foreground="#F0D99E" FontWeight="Bold" Margin="0,0,0,10"/><TextBlock Text="Complete Outfit (with body)     $30" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Hair                                      $10" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Advanced Toggling                 $5" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Full Recolor                           $10" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Partial Texture Work               $5" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Rigging (extra)                      $10" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="NSFW (extra)                         $20" Foreground="#F4F0E8" Margin="0,4"/><TextBlock Text="Kitbash pricing depends on complexity." Foreground="#A9A4B0" TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel></Border>
 <Border Background="#252331" BorderBrush="#66563A" BorderThickness="1" CornerRadius="12" Padding="18"><StackPanel><TextBlock Text="BEFORE YOU REQUEST" Foreground="#F0D99E" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock Text="• Slots and estimated waiting time are confirmed before payment.&#10;• Final pricing depends on scope and complexity.&#10;• Provide clear references and required source files." Foreground="#D5D0DA" TextWrapping="Wrap" LineHeight="24"/></StackPanel></Border></StackPanel>
 <Border Grid.Column="1" Background="#20232B" CornerRadius="14" Padding="22"><StackPanel><TextBlock Text="START A COMMISSION" Foreground="#F0D99E" FontSize="18" FontWeight="Bold" Margin="0,0,0,16"/><TextBlock Text="Commission requests will use a guided form in the next stage." Foreground="#D5D0DA" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,16"/><TextBlock Text="Planned request details" Foreground="#F4F0E8" FontWeight="SemiBold"/><TextBlock Text="• Game and character&#10;• Service type and scope&#10;• Outfit concept and detailed requirements&#10;• Reference images and source files&#10;• Target deadline and budget range" Foreground="#B9B4C2" TextWrapping="Wrap" LineHeight="25" Margin="0,8,0,18"/><Button Content="Contact Woju on Discord" Height="42" Background="#D5B66F" Foreground="#171717" FontWeight="Bold" Click="CommissionDiscordButton_Click"/><TextBlock Text="Interactive request fields and attachments will be added in the next stage." Foreground="#8F8998" FontSize="11" TextWrapping="Wrap" Margin="0,14,0,0"/></StackPanel></Border>
 </Grid></ScrollViewer>
-</TabItem>
-</TabControl>
 
+                </Grid>
+
+                <!-- Settings -->
+                <Grid x:Name="SettingsPage" Visibility="Collapsed">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Settings" FontSize="26" FontWeight="Bold"/>
+                        <TextBlock Text="Configure Woju Launcher to your preference." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,5,0,22"/>
+                        <Border Style="{StaticResource CardStyle}" Padding="22">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,18">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="180"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Theme" FontSize="16" FontWeight="Bold"/>
+                                        <TextBlock Text="Change the appearance of the launcher." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Height="38" SelectedIndex="0" VerticalContentAlignment="Center" SelectionChanged="ThemeComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="Dark"/>
+                                        <ComboBoxItem Content="Light"/>
+                                    </ComboBox>
+                                </Grid>
+                                <Border Height="1" Background="#45384F" Margin="0,0,0,18"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Auto Update" FontSize="16" FontWeight="Bold"/>
+                                        <TextBlock Text="Automatically check for and download updates when available." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="AutoUpdateCheckBox" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsChecked="True" Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- About -->
+                <Grid x:Name="AboutPage" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.2*"/></Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,14,0" Padding="28">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Border Width="86" Height="86" CornerRadius="18" Background="#30243D" BorderBrush="#D9B66F" BorderThickness="1">
+                                <TextBlock Text="W" FontSize="55" FontWeight="Bold" Foreground="#F0C96F" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Woju Launcher" FontSize="27" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,18,0,4"/>
+                            <Border Background="#30243D" BorderBrush="#D9B66F" BorderThickness="1" CornerRadius="10" Padding="10,3" HorizontalAlignment="Center">
+                                <TextBlock Text="v1.0" Foreground="#F0D58D" FontWeight="Bold"/>
+                            </Border>
+                            <TextBlock Text="A Launcher for Woju Universe." FontSize="15" FontStyle="Italic" Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="20">
+                            <StackPanel>
+                                <TextBlock Text="Tools &amp; Components" FontSize="18" FontWeight="Bold" Margin="0,0,0,14"/>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Text="Woju Mods Fixer" FontWeight="Bold"/><TextBlock Text="Main tool for fixing and maintaining mods." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
+                                    <TextBlock Grid.Column="1" Text="v4.0.1.5" Foreground="#F0D58D" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Border Height="1" Background="#45384F" Margin="0,0,0,12"/>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Text="Texture Hash Mapper" FontWeight="Bold"/><TextBlock Text="Tool for mapping and managing texture hashes." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
+                                    <TextBlock Grid.Column="1" Text="v1.5.0" Foreground="#F0D58D" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Border Height="1" Background="#45384F" Margin="0,0,0,12"/>
+                                <TextBlock Text="Links &amp; Support" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
+                                <TextBlock Text="YouTube    youtube.com/@Woju25" Margin="0,3"/>
+                                <TextBlock Text="Discord     @woju25" Margin="0,3"/>
+                                <TextBlock Text="GitHub      github.com/Woju25" Margin="0,3"/>
+                                <TextBlock Text="Website     woju.carrd.co" Margin="0,3"/>
+                            </StackPanel>
+                        </Border>
+                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,12,0,0">
+                            <Button x:Name="ChangelogButton" Content="Changelog" Margin="0,0,8,0" Height="42" Background="#282137" Foreground="{DynamicResource PrimaryTextBrush}" BorderBrush="#5C4A73" Click="ChangelogButton_Click"/>
+                            <Button x:Name="CheckForUpdateButton" Content="Check for Update" Margin="4,0" Height="42" Background="#282137" Foreground="{DynamicResource PrimaryTextBrush}" BorderBrush="#5C4A73" Click="CheckForUpdateButton_Click"/>
+                            <Button x:Name="CreditsButton" Content="Credits" Margin="8,0,0,0" Height="42" Background="#282137" Foreground="{DynamicResource PrimaryTextBrush}" BorderBrush="#5C4A73" Click="CreditsButton_Click"/>
+                        </UniformGrid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <Border Grid.Row="2" Background="#0D0C14" BorderBrush="#342B45" BorderThickness="0,1,0,0" Padding="14,0">
+                <DockPanel LastChildFill="False">
+                    <TextBlock Text="Woju Launcher  •  A Launcher for Woju Universe." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Fill="#68D65C" Margin="0,0,7,0"/>
+                        <TextBlock Text="Ready" FontSize="10" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Legacy controls retained for existing fixer engine compatibility. -->
+        <StackPanel Visibility="Collapsed" IsHitTestVisible="False">
+            <RadioButton x:Name="InjectionNoneRadio" IsChecked="True"/>
+            <RadioButton x:Name="InvisibleFixRadio"/>
+            <RadioButton x:Name="StableTexturesRadio" Checked="StableTexturesRadio_Checked"/>
+            <Button x:Name="PatchOldIniButton" Click="PatchOldIniButton_Click"/>
+            <Button x:Name="RevertButton" Click="RevertButton_Click"/>
+            <Button x:Name="ClearLogButton" Click="ClearLogButton_Click"/>
+            <Button x:Name="RoverFixButton" Click="RoverFixButton_Click"/>
+            <Button x:Name="CopyLogButton" Click="CopyLogButton_Click"/>
+            <Button x:Name="DownloadRabbitFxButton" Click="DownloadRabbitFxButton_Click"/>
+            <Button x:Name="TopUpWuWaButton" Click="TopUpWuWaButton_Click"/>
+            <Button x:Name="WojuKofiButton" Click="WojuKofiButton_Click"/>
+        </StackPanel>
+    </Grid>
 </Window>
