@@ -32,6 +32,8 @@ namespace WuWa_MOD_WojuFixer
         public MainWindow()
         {
             InitializeComponent();
+            LoadLauncherSettings();
+            ShowPage("Fix");
             PatchOldIniButton.IsEnabled = false;
             PatchOldIniButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(69, 69, 69));
             PatchOldIniButton.Foreground = System.Windows.Media.Brushes.White;
@@ -72,6 +74,180 @@ Log("Woju Launcher v1.0 ready.");
             };
         }
 
+
+        private const string SettingsDirectoryName = "WojuLauncher";
+        private string SettingsFilePath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            SettingsDirectoryName,
+            "settings.ini");
+
+        private void LoadLauncherSettings()
+        {
+            try
+            {
+                if (!File.Exists(SettingsFilePath))
+                    return;
+
+                var settings = File.ReadAllLines(SettingsFilePath);
+                var theme = settings.FirstOrDefault(x => x.StartsWith("Theme=", StringComparison.OrdinalIgnoreCase))?.Split('=', 2).LastOrDefault();
+                var autoUpdate = settings.FirstOrDefault(x => x.StartsWith("AutoUpdate=", StringComparison.OrdinalIgnoreCase))?.Split('=', 2).LastOrDefault();
+
+                ThemeComboBox.SelectedIndex = string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                AutoUpdateCheckBox.IsChecked = !string.Equals(autoUpdate, "false", StringComparison.OrdinalIgnoreCase);
+                ApplyTheme(ThemeComboBox.SelectedIndex == 1);
+            }
+            catch (Exception ex)
+            {
+                Log("Could not load launcher settings: " + ex.Message);
+            }
+        }
+
+        private void SaveLauncherSettings()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(SettingsFilePath)!);
+                File.WriteAllLines(SettingsFilePath, new[]
+                {
+                    "Theme=" + (ThemeComboBox.SelectedIndex == 1 ? "Light" : "Dark"),
+                    "AutoUpdate=" + (AutoUpdateCheckBox.IsChecked == true ? "true" : "false")
+                });
+            }
+            catch (Exception ex)
+            {
+                Log("Could not save launcher settings: " + ex.Message);
+            }
+        }
+
+        private void ApplyTheme(bool light)
+        {
+            if (MainRoot == null) return;
+
+            SetThemeBrush("AppBackgroundBrush", light ? "#FFF5F3F8" : "#FF11101A");
+            SetThemeBrush("SidebarBrush", light ? "#FFEAE6F0" : "#FF0D0C14");
+            SetThemeBrush("PanelBrush", light ? "#FFFFFFFF" : "#FF191624");
+            SetThemeBrush("PanelAltBrush", light ? "#FFF1EDF6" : "#FF211C2D");
+            SetThemeBrush("PrimaryTextBrush", light ? "#FF25202D" : "#FFF6F2FA");
+            SetThemeBrush("SecondaryTextBrush", light ? "#FF6E6678" : "#FFB8B1C5");
+            SetThemeBrush("PanelBorderBrush", light ? "#FFD4C9E0" : "#FF514267");
+        }
+
+        private void SetThemeBrush(string key, string color)
+        {
+            MainRoot.Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            Resources[key] = MainRoot.Resources[key];
+        }
+
+        private void ThemeComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (!IsLoaded || ThemeComboBox.SelectedIndex < 0) return;
+            ApplyTheme(ThemeComboBox.SelectedIndex == 1);
+            SaveLauncherSettings();
+        }
+
+        private void AutoUpdateCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (IsLoaded) SaveLauncherSettings();
+        }
+
+        private void NavigatePage_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement element && element.Tag is string page)
+                ShowPage(page);
+        }
+
+        private void ShowPage(string page)
+        {
+            HomePage.Visibility = page == "Home" ? Visibility.Visible : Visibility.Collapsed;
+            FeedPage.Visibility = page == "Feed" ? Visibility.Visible : Visibility.Collapsed;
+            FixPage.Visibility = page == "Fix" ? Visibility.Visible : Visibility.Collapsed;
+            CommissionPage.Visibility = page == "Commission" ? Visibility.Visible : Visibility.Collapsed;
+            SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+            AboutPage.Visibility = page == "About" ? Visibility.Visible : Visibility.Collapsed;
+
+            var buttons = new Dictionary<string, Button>
+            {
+                ["Home"] = NavHomeButton, ["Feed"] = NavFeedButton, ["Fix"] = NavFixButton,
+                ["Commission"] = NavCommissionButton, ["Settings"] = NavSettingsButton, ["About"] = NavAboutButton
+            };
+
+            foreach (var item in buttons)
+            {
+                bool selected = item.Key == page;
+                item.Value.Background = selected ? new SolidColorBrush(Color.FromRgb(59, 48, 32)) : Brushes.Transparent;
+                item.Value.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(217, 182, 111)) : Brushes.Transparent;
+                item.Value.Foreground = selected ? new SolidColorBrush(Color.FromRgb(244, 216, 148)) : (Brush)FindResource("PrimaryTextBrush");
+            }
+        }
+
+        private void UpdateModInformation(string folder)
+        {
+            try
+            {
+                ModNameText.Text = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                var iniFiles = Directory.GetFiles(folder, "*.ini", SearchOption.AllDirectories)
+                    .Where(file => !Path.GetFileName(file).Contains("disabled", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+
+                if (iniFiles.Length == 0)
+                {
+                    ModForText.Text = "Unknown";
+                    ModAuthorText.Text = "Unknown";
+                    return;
+                }
+
+                var ini = File.ReadAllText(iniFiles[0]);
+                var character = CharacterDetector.DetectCharacterFromModIni(ini, _uniqueHashToCharacter);
+                ModForText.Text = string.IsNullOrWhiteSpace(character) ? "Unknown" : character;
+
+                var authorMatch = Regex.Match(ini,
+                    @"^\s*;?\s*(?:mod\s*)?author\s*[:=]\s*(.+?)\s*$",
+                    RegexOptions.Multiline | RegexOptions.IgnoreCase);
+                ModAuthorText.Text = authorMatch.Success ? authorMatch.Groups[1].Value.Trim() : "Unknown";
+
+                var previewExtensions = new[] { ".png", ".jpg", ".jpeg", ".bmp" };
+                var images = Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
+                    .Where(file => previewExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+                    .OrderByDescending(file =>
+                    {
+                        var name = Path.GetFileNameWithoutExtension(file);
+                        return name.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
+                               name.Contains("cover", StringComparison.OrdinalIgnoreCase) ||
+                               name.Contains("thumb", StringComparison.OrdinalIgnoreCase);
+                    })
+                    .ToArray();
+
+                if (images.Length > 0)
+                {
+                    var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bitmap.UriSource = new Uri(images[0]);
+                    bitmap.EndInit();
+                    ModPreviewImage.Source = bitmap;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Mod information could not be fully loaded: " + ex.Message);
+            }
+        }
+
+        private void ChangelogButton_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Changelog will be connected to the Woju Launcher release feed.", "Woju Launcher");
+        }
+
+        private void CheckForUpdateButton_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Update service integration is not configured yet.", "Woju Launcher");
+        }
+
+        private void CreditsButton_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Third-party libraries and project credits will be listed here.", "Woju Launcher Credits");
+        }
+
         private void StableTexturesRadio_Checked(object sender, RoutedEventArgs e)
         {
             // Optional
@@ -91,6 +267,10 @@ Log("Woju Launcher v1.0 ready.");
             {
                 FolderTextBox.Text = dialog.SelectedPath;
                 FolderTextBox.Foreground = System.Windows.Media.Brushes.Black;
+                UpdateModInformation(dialog.SelectedPath);
+                FixStatusText.Text = "Ready to Fix";
+                FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(145, 230, 111));
+                FixStatusDetail.Text = "Click Fix Mod when you're ready.";
 
                 // Reset patch approval whenever a different folder is selected.
                 SetPatchOldIniButtonEnabled(false);
@@ -1020,6 +1200,13 @@ Log("Woju Launcher v1.0 ready.");
 
         private async void RunButton_Click(object sender, RoutedEventArgs e)
         {
+            // The redesigned UI exposes one optional setting only.
+            InjectionNoneRadio.IsChecked = true;
+            InvisibleFixRadio.IsChecked = false;
+            StableTexturesRadio.IsChecked = StableTexturesCheckBox.IsChecked == true;
+            FixStatusText.Text = "Fixing your mod...";
+            FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(240, 213, 141));
+            FixStatusDetail.Text = "Please wait while the fixing process runs.";
             RunButton.IsEnabled = false;
             RevertButton.IsEnabled = false;
             BrowseButton.IsEnabled = false;
@@ -1203,6 +1390,9 @@ Log("Woju Launcher v1.0 ready.");
                 System.Windows.MessageBox.Show("Completed successfully.", "Woju");
                 Log("Completed successfully.");
                 success = true;
+                FixStatusText.Text = "Successfully Fixed!";
+                FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(145, 230, 111));
+                FixStatusDetail.Text = "Your mod is ready to use.";
 
             }
             catch (Exception ex)
