@@ -236,17 +236,22 @@ Log("Woju Launcher v1.0 ready.");
 
         private void ChangelogButton_Click(object sender, RoutedEventArgs e)
         {
-            System.Windows.MessageBox.Show("Changelog will be connected to the Woju Launcher release feed.", "Woju Launcher");
+            OpenUrl("https://github.com/Woju25/WuWa_MOD_WojuFixer/releases");
         }
 
         private void CheckForUpdateButton_Click(object sender, RoutedEventArgs e)
         {
-            System.Windows.MessageBox.Show("Update service integration is not configured yet.", "Woju Launcher");
+            OpenUrl("https://github.com/Woju25/WuWa_MOD_WojuFixer/releases/latest");
         }
 
         private void CreditsButton_Click(object sender, RoutedEventArgs e)
         {
-            System.Windows.MessageBox.Show("Third-party libraries and project credits will be listed here.", "Woju Launcher Credits");
+            System.Windows.MessageBox.Show(
+                "Woju Launcher uses the existing Woju MOD Fixer engine and its bundled open-source components.\n\n" +
+                "See the project repository and LICENSE.txt for third-party notices and license details.",
+                "Woju Launcher Credits",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
 
         private void StableTexturesRadio_Checked(object sender, RoutedEventArgs e)
