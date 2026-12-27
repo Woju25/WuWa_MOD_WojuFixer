@@ -36,16 +36,7 @@ namespace WuWa_MOD_WojuFixer
             PatchOldIniButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(69, 69, 69));
             PatchOldIniButton.Foreground = System.Windows.Media.Brushes.White;
             FolderTextBox.Foreground = System.Windows.Media.Brushes.Gray;
-            System.Windows.MessageBox.Show(
-                "This version of Woju Fixer is intended for Wuthering Waves up to Game Version 3.8.\n\n" +
-                "Future game updates may introduce new issues that this version cannot fix.\n\n" +
-                "If a mod remains broken after using this fixer, please check YouTube: Woju for the latest fixer version.\n\n" +
-                "Press OK to continue.",
-                "Woju - WuWa MOD Fixer v3.8.2.0",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-
-            Log("Ready (Woju).");
+Log("Woju Launcher v4.0.1.5 ready.");
 
             // Normalize external resource layout before loading databases.
             try
@@ -1558,6 +1549,27 @@ namespace WuWa_MOD_WojuFixer
         private void WojuKofiButton_Click(object sender, RoutedEventArgs e)
         {
             OpenUrl("https://ko-fi.com/wo_ju");
+        }
+
+        private void CommissionDiscordButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText("@woju25");
+                MessageBox.Show(
+                    "Discord username copied: @woju25\n\nOpen Discord and paste it into Direct Messages to contact Woju about your commission.",
+                    "Woju Commission",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Could not copy the Discord username.\n\n@woju25\n\n{ex.Message}",
+                    "Woju Commission",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
         private static void OpenUrl(string url)
