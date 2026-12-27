@@ -294,8 +294,8 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="Auto Update" FontSize="16" FontWeight="Bold"/>
-                                        <TextBlock Text="Automatically check for and download updates when available." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Automatic Update Check" FontSize="16" FontWeight="Bold"/>
+                                        <TextBlock Text="Check automatically when the launcher starts and notify when an update is available." Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                     <CheckBox x:Name="AutoUpdateCheckBox" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsChecked="True" Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed"/>
                                 </Grid>
