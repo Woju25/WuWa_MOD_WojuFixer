@@ -135,7 +135,7 @@ Log("Woju Launcher v1.0 ready.");
 
         private void SetThemeBrush(string key, string color)
         {
-            MainRoot.Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            MainRoot.Resources[key] = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
             Resources[key] = MainRoot.Resources[key];
         }
 
@@ -166,7 +166,7 @@ Log("Woju Launcher v1.0 ready.");
             SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
             AboutPage.Visibility = page == "About" ? Visibility.Visible : Visibility.Collapsed;
 
-            var buttons = new Dictionary<string, Button>
+            var buttons = new Dictionary<string, System.Windows.Controls.Button>
             {
                 ["Home"] = NavHomeButton, ["Feed"] = NavFeedButton, ["Fix"] = NavFixButton,
                 ["Commission"] = NavCommissionButton, ["Settings"] = NavSettingsButton, ["About"] = NavAboutButton
@@ -175,9 +175,9 @@ Log("Woju Launcher v1.0 ready.");
             foreach (var item in buttons)
             {
                 bool selected = item.Key == page;
-                item.Value.Background = selected ? new SolidColorBrush(Color.FromRgb(59, 48, 32)) : Brushes.Transparent;
-                item.Value.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(217, 182, 111)) : Brushes.Transparent;
-                item.Value.Foreground = selected ? new SolidColorBrush(Color.FromRgb(244, 216, 148)) : (Brush)FindResource("PrimaryTextBrush");
+                item.Value.Background = selected ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(59, 48, 32)) : System.Windows.Media.Brushes.Transparent;
+                item.Value.BorderBrush = selected ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 182, 111)) : System.Windows.Media.Brushes.Transparent;
+                item.Value.Foreground = selected ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(244, 216, 148)) : (System.Windows.Media.Brush)FindResource("PrimaryTextBrush");
             }
         }
 
@@ -236,17 +236,17 @@ Log("Woju Launcher v1.0 ready.");
 
         private void ChangelogButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Changelog will be connected to the Woju Launcher release feed.", "Woju Launcher");
+            System.Windows.MessageBox.Show("Changelog will be connected to the Woju Launcher release feed.", "Woju Launcher");
         }
 
         private void CheckForUpdateButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Update service integration is not configured yet.", "Woju Launcher");
+            System.Windows.MessageBox.Show("Update service integration is not configured yet.", "Woju Launcher");
         }
 
         private void CreditsButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Third-party libraries and project credits will be listed here.", "Woju Launcher Credits");
+            System.Windows.MessageBox.Show("Third-party libraries and project credits will be listed here.", "Woju Launcher Credits");
         }
 
         private void StableTexturesRadio_Checked(object sender, RoutedEventArgs e)
@@ -270,7 +270,7 @@ Log("Woju Launcher v1.0 ready.");
                 FolderTextBox.Foreground = System.Windows.Media.Brushes.Black;
                 UpdateModInformation(dialog.SelectedPath);
                 FixStatusText.Text = "Ready to Fix";
-                FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(145, 230, 111));
+                FixStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(145, 230, 111));
                 FixStatusDetail.Text = "Click Fix Mod when you're ready.";
 
                 // Reset patch approval whenever a different folder is selected.
@@ -1206,7 +1206,7 @@ Log("Woju Launcher v1.0 ready.");
             InvisibleFixRadio.IsChecked = false;
             StableTexturesRadio.IsChecked = StableTexturesCheckBox.IsChecked == true;
             FixStatusText.Text = "Fixing your mod...";
-            FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(240, 213, 141));
+            FixStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(240, 213, 141));
             FixStatusDetail.Text = "Please wait while the fixing process runs.";
             RunButton.IsEnabled = false;
             RevertButton.IsEnabled = false;
@@ -1392,7 +1392,7 @@ Log("Woju Launcher v1.0 ready.");
                 Log("Completed successfully.");
                 success = true;
                 FixStatusText.Text = "Successfully Fixed!";
-                FixStatusText.Foreground = new SolidColorBrush(Color.FromRgb(145, 230, 111));
+                FixStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(145, 230, 111));
                 FixStatusDetail.Text = "Your mod is ready to use.";
 
             }
@@ -1746,8 +1746,8 @@ Log("Woju Launcher v1.0 ready.");
         {
             try
             {
-                Clipboard.SetText("@woju25");
-                MessageBox.Show(
+                System.Windows.Clipboard.SetText("@woju25");
+                System.Windows.MessageBox.Show(
                     "Discord username copied: @woju25\n\nOpen Discord and paste it into Direct Messages to contact Woju about your commission.",
                     "Woju Commission",
                     MessageBoxButton.OK,
@@ -1755,7 +1755,7 @@ Log("Woju Launcher v1.0 ready.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
+                System.Windows.MessageBox.Show(
                     $"Could not copy the Discord username.\n\n@woju25\n\n{ex.Message}",
                     "Woju Commission",
                     MessageBoxButton.OK,
