@@ -1,7 +1,7 @@
 ﻿<Window x:Class="WuWa_MOD_WojuFixer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Woju Launcher v4.0.1.5"
+        Title="Woju Launcher v1.0"
         Height="900" Width="1500" MinHeight="760" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
         Icon="Woju.ico"
@@ -404,7 +404,7 @@ Rover (M), Qiuyuan, Xiangli Yao
                            Margin="0,0,12,0"/>
 
                 <TextBlock Foreground="#FFCF7EFF"
-                           Text="- Woju Launcher v4.0.1.5"/>
+                           Text="- Woju Fixer v4.0.1.5"/>
 
             </StackPanel>
 
