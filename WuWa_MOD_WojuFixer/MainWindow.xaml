@@ -46,6 +46,12 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style TargetType="TabControl"><Setter Property="Background" Value="#11121B"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8"/></Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="#E7E2D8"/><Setter Property="Background" Value="#20232B"/><Setter Property="Padding" Value="24,13"/><Setter Property="Margin" Value="4,4,4,10"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="TabBorder" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" BorderBrush="#393541" BorderThickness="1"><ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="#3A3325"/><Setter TargetName="TabBorder" Property="BorderBrush" Value="#D5B66F"/><Setter Property="Foreground" Value="#F0D99E"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabBorder" Property="BorderBrush" Value="#8C78B8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
+
     </Window.Resources>
 
     <Window.Foreground>
@@ -53,13 +59,6 @@
     </Window.Foreground>
 
     <Window.Background><SolidColorBrush Color="#11121B"/></Window.Background>
-    <Window.Resources>
-        <Style TargetType="TabControl"><Setter Property="Background" Value="#11121B"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8"/></Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="#E7E2D8"/><Setter Property="Background" Value="#20232B"/><Setter Property="Padding" Value="24,13"/><Setter Property="Margin" Value="4,4,4,10"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="TabBorder" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" BorderBrush="#393541" BorderThickness="1"><ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="#3A3325"/><Setter TargetName="TabBorder" Property="BorderBrush" Value="#D5B66F"/><Setter Property="Foreground" Value="#F0D99E"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabBorder" Property="BorderBrush" Value="#8C78B8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
-        </Style>
-    </Window.Resources>
 
     <TabControl>
 <TabItem Header="Woju Mods Feed">
