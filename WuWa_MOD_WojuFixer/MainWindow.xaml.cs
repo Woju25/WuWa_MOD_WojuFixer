@@ -135,7 +135,7 @@ Log("Woju Launcher v1.0 ready.");
 
         private void SetThemeBrush(string key, string color)
         {
-            MainRoot.Resources[key] = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
+            MainRoot.Resources[key] = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
             Resources[key] = MainRoot.Resources[key];
         }
 
