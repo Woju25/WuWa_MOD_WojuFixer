@@ -1,4 +1,4 @@
-// Adapted from Moonholder Wuwa Mod Fixer v3.8.0 config.yml (rules).
+// Adapted from Moonholder Wuwa Mod Fixer v4.0.0 config.yml (rules); batch metadata is sourced from RoverBatchMetadataRegistry.
 // Original Author: Moonholder
 // Original Project: https://github.com/Moonholder/Wuwa_Mod_Fixer
 // Original License: GNU General Public License v3.0
@@ -20,26 +20,6 @@ public static class RoverIniProfileRules
                 new("run", new RoverLineReplacement[]
                 {
                     new(new[] { "CommandListLoadShapeKeys" }, "CommandListLoadShapeKeysBatch"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1571"),
-                }),
-                new("$\\WWMIv1\\shapekey_vertex_offset_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "50255"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "731"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "882"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1341"),
                 }),
                 new("match_first_index", new RoverLineReplacement[]
                 {
@@ -79,26 +59,6 @@ public static class RoverIniProfileRules
                 {
                     new(new[] { "CommandListLoadShapeKeys" }, "CommandListLoadShapeKeysBatch"),
                 }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1539"),
-                }),
-                new("$\\WWMIv1\\shapekey_vertex_offset_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "49247"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "777"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "873"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1341"),
-                }),
                 new("match_first_index", new RoverLineReplacement[]
                 {
                     new(new[] { "68025" }, "68013"),
@@ -119,26 +79,6 @@ public static class RoverIniProfileRules
                 new("run", new RoverLineReplacement[]
                 {
                     new(new[] { "CommandListLoadShapeKeys" }, "CommandListLoadShapeKeysBatch"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1725"),
-                }),
-                new("$\\WWMIv1\\shapekey_vertex_offset_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "55177"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "555"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1398"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "705"),
                 }),
                 new("match_first_index", new RoverLineReplacement[]
                 {
@@ -169,26 +109,6 @@ public static class RoverIniProfileRules
                 new("run", new RoverLineReplacement[]
                 {
                     new(new[] { "CommandListLoadShapeKeys" }, "CommandListLoadShapeKeysBatch"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1684"),
-                }),
-                new("$\\WWMIv1\\shapekey_vertex_offset_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "53882"),
-                }),
-                new("$\\WWMIv1\\shapekey_dispatch_size_y_original_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "498"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch0", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "1398"),
-                }),
-                new("$\\WWMIv1\\shapekey_checksum_batch1", new RoverLineReplacement[]
-                {
-                    new(Array.Empty<string>(), "705"),
                 }),
             },
         };

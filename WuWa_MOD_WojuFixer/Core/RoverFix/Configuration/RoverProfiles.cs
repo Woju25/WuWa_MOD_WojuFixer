@@ -49,7 +49,7 @@ public sealed record RoverProfileDefinition(
     IReadOnlySet<string> HairTextureTriggerHashes);
 
 /// <summary>
-/// Four independent Rover profiles sourced from Moonholder v3.8.0 config.yml.
+/// Four independent Rover profiles updated against Moonholder v4.0.4 config.yml.
 /// Main mesh hashes, ShapeKey trigger hashes, and hair trigger hashes are kept
 /// separate because they serve different fix stages.
 /// </summary>

@@ -1,4 +1,4 @@
-// Adapted from Moonholder Wuwa Mod Fixer v3.8.0 resource loading.
+// Adapted from Moonholder Wuwa Mod Fixer v4.0.4 reference assets and resource loading.
 // Original Author: Moonholder
 // Original Project: https://github.com/Moonholder/Wuwa_Mod_Fixer
 // Original License: GNU General Public License v3.0
